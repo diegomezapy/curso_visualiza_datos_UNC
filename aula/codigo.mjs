@@ -1,5 +1,6 @@
 import { RETOS_CODIGO } from "./codigo-retos.mjs";
 import { RETOS_TALLERES } from "./codigo-talleres.mjs";
+import { solucionDe } from "./codigo-soluciones.mjs";
 
 const idioma = new Map();
 const pasoActivo = new Map();
@@ -10,7 +11,7 @@ function memoriaDe(uid) {
   if (!memoriaPorUsuario.has(id)) {
     let guardado = {};
     try { guardado = JSON.parse(sessionStorage.getItem(memoriaId(id)) || "{}"); } catch {}
-    memoriaPorUsuario.set(id, { borradores: {}, resultados: {}, ayuda: {}, historialAbierto: {}, ...guardado });
+    memoriaPorUsuario.set(id, { borradores: {}, resultados: {}, ayuda: {}, soluciones: {}, historialAbierto: {}, ...guardado });
   }
   return memoriaPorUsuario.get(id);
 }
@@ -29,6 +30,7 @@ const idiomaDe = n => idioma.get(n) || (n === 9 ? "r" : "python");
 const retoDe = n => retosDe(n).find(r => r.paso === (pasoActivo.get(n) || 1));
 const clave = (reto, lang) => `${reto.id}_${lang}`;
 const estado = (progreso, reto, lang) => progreso?.[clave(reto, lang)] || {};
+const TITULOS_PRESENTACION_R = ["Simular para comprender", "Tres huellas, tres mecanismos", "Normal: centro y dispersión", "Uniforme: valores equiprobables", "Exponencial: la cola derecha", "Dos grupos sintéticos", "Una función para generar cada grupo", "Crear y revisar los datos", "Media y mediana cuentan historias distintas", "ggplot2, capa 1: puntos", "ggplot2, capa 2: color por grupo", "ggplot2, capa 3: rectas de asociación", "ggplot2, capa 4: facetas y lectura crítica"];
 export function codigoProgreso(progreso, n) {
   const retos = retosDe(n);
   return { done: retos.filter(r => lenguajesDe(n).some(lang => estado(progreso, r, lang).hecho)).length, items: retos.length };
@@ -47,9 +49,9 @@ async function obtenerR() {
     const r = new WebR({ channelType: "PostMessage" });
     webR = r;
     await r.init();
-    await r.evalRVoid("options(device = webr::canvas)");
+    await r.evalRVoid('setwd("/tmp"); options(device = webr::canvas, max.print = 2000)');
     return r;
-  }).catch(error => { webRPromesa = null; throw error; });
+  }).catch(error => { webR?.close(); webR = null; webRPromesa = null; throw error; });
   return webRPromesa;
 }
 
@@ -61,18 +63,32 @@ function detener() {
 
 async function ejecutarR(codigo, csv) {
   const r = await obtenerR();
-  if (/\b(?:library|require)\s*\(\s*["']?ggplot2\b/.test(codigo)) {
+  if (/\b(?:library|require)\s*\(\s*["']?ggplot2\b|\bggplot2\s*::/.test(codigo)) {
     if (!ggplotPromesa) ggplotPromesa = r.installPackages(["ggplot2"]).catch(error => { ggplotPromesa = null; throw error; });
     await ggplotPromesa;
   }
   if (csv != null) await r.FS.writeFile("/tmp/datos.csv", new TextEncoder().encode(csv));
   const shelter = await new r.Shelter();
   try {
-    const preparado = `local({\nsetwd("/tmp")\n${codigo}\nif (!exists("respuesta", inherits = FALSE)) stop("Creá la variable respuesta.")\nrespuesta\n})`;
-    const captura = await shelter.captureR(preparado);
-    const respuesta = await captura.result.toJs();
-    const salida = captura.output.filter(x => x.type === "stdout" || x.type === "stderr").map(x => String(x.data)).slice(0, 30).join("\n");
-    return { respuesta, imagenes: captura.images, salida };
+    const entorno = await new shelter.REnvironment();
+    const captura = await shelter.captureR(codigo, { env: entorno, withAutoprint: true, throwJsException: false });
+    const mensajes = await Promise.all(captura.output.map(async item => {
+      if (item.type === "stdout" || item.type === "stderr") return String(item.data);
+      if (!["error", "warning", "message"].includes(item.type)) return "";
+      let detalle = "";
+      try {
+        const funcion = await shelter.evalR("conditionMessage");
+        const valor = await funcion.exec(item.data);
+        const convertido = await valor.toJs();
+        detalle = convertido?.values?.[0] || "";
+      } catch { detalle = String(item.data?.message || ""); }
+      return `${item.type === "error" ? "Error" : item.type === "warning" ? "Advertencia" : "Mensaje"}: ${detalle}`;
+    }));
+    const presente = await shelter.evalR('exists("respuesta", inherits = FALSE)', { env: entorno });
+    const respuestaPresente = !!(await presente.toJs())?.values?.[0];
+    const valor = respuestaPresente ? await shelter.evalR("respuesta", { env: entorno }) : null;
+    const respuesta = valor ? await valor.toJs() : null;
+    return { respuesta, respuestaPresente, imagenes: captura.images, salida: mensajes.filter(Boolean).join("\n"), error: captura.output.some(x => x.type === "error") };
   } finally {
     await shelter.purge();
   }
@@ -85,7 +101,7 @@ function ejecutarPython(codigo, csv, grafico) {
     const mensaje = event => {
       if (event.data?.id !== id) return;
       limpiar();
-      event.data.error ? reject(new Error(event.data.error)) : resolve(event.data);
+      resolve(event.data);
     };
     const error = event => { limpiar(); reject(new Error(event.message || "No se pudo iniciar Python.")); };
     const cancelar = () => { limpiar(); reject(new Error("Ejecución detenida.")); };
@@ -107,6 +123,18 @@ function mostrarRespuesta(valor) {
   if (valor && typeof valor === "object" && Object.hasOwn(valor, "values")) valor = valor.values;
   if (Array.isArray(valor) && valor.length === 1) valor = valor[0];
   try { return JSON.stringify(valor) ?? String(valor); } catch { return String(valor); }
+}
+function limitarSalida(valor) {
+  const texto = String(valor ?? "");
+  return texto.length > 40000 ? `${texto.slice(0, 40000)}\n… Salida abreviada a 40.000 caracteres.` : texto;
+}
+function textoConsola(resultado) {
+  const partes = [];
+  if (resultado.salida?.trim()) partes.push(limitarSalida(resultado.salida));
+  if (typeof resultado.error === "string" && resultado.error) partes.push(`Error de ejecución:\n${resultado.error}`);
+  if (resultado.respuestaPresente) partes.push(`respuesta = ${mostrarRespuesta(resultado.respuesta)}`);
+  else partes.push("La variable respuesta no está definida. La salida anterior sigue disponible para revisarla.");
+  return partes.join("\n\n");
 }
 const tipoRespuesta = valor => Array.isArray(valor) ? `una lista de ${valor.length} valores` : typeof valor === "number" ? "un número" : "un texto";
 function ejemplosBreves(reto, n) {
@@ -162,6 +190,7 @@ export function codigoHtml(n, progreso = {}, usuarioId = "invitado") {
   const actual = estado(progreso, reto, lang), avance = codigoProgreso(progreso, n);
   const ultimo = memoria.resultados[clave(reto, lang)];
   const ayudaVisible = !!memoria.ayuda[n];
+  const solucionVisible = !!memoria.soluciones?.[clave(reto, lang)];
   const cambioPendiente = ultimo && ultimo.codigo !== codigo;
   const resuelto = lenguajesDe(n).some(l => estado(progreso, reto, l).hecho);
   const esTaller = n >= 9, nombre = n === 9 ? "R" : "Python";
@@ -179,14 +208,14 @@ export function codigoHtml(n, progreso = {}, usuarioId = "invitado") {
         <p class="codigo-consigna">${esc(reto.consigna)}</p>
         <p class="codigo-entrega"><strong>Para acertar:</strong> asigná ${tipoRespuesta(reto.esperado)} a <code>respuesta</code>${reto.grafico ? " y ejecutá el gráfico" : ""}. Podés volver a intentar cuantas veces necesites.</p>
       </div>
+      ${n === 9 && reto.paso === 2 ? `<aside class="codigo-recurso"><span class="tag">Presentación de apoyo · R</span><h4>De la simulación a la comparación de grupos</h4><p>Primero resolvé esta consigna con 12 observaciones. Después ampliá el experimento: normal, uniforme y exponencial; dos grupos de trabajadores sintéticos; figuras de ggplot2 construidas por capas.</p><a class="btn sec" href="recursos/simulacion_distribuciones_salarios_R.pptx" download>⬇ Descargar presentación PowerPoint</a><details class="codigo-presentacion" data-codigo-presentacion><summary>Ver las 13 diapositivas dentro del aula</summary><figure><img data-codigo-slide src="recursos/simulacion_r/slide-01.png" alt="Diapositiva 1: ${esc(TITULOS_PRESENTACION_R[0])}" loading="lazy"><figcaption data-codigo-slide-title>${esc(TITULOS_PRESENTACION_R[0])}</figcaption></figure><div class="row codigo-presentacion-nav"><button type="button" class="btn sec" data-codigo-slide-prev disabled>← Anterior</button><span data-codigo-slide-count role="status" aria-live="polite">1 de 13</span><button type="button" class="btn sec" data-codigo-slide-next>Siguiente →</button></div></details></aside>` : ""}
       ${reto.csv ? `<p class="muted">Datos de este paso: <a href="${esc(reto.csv)}" target="_blank" rel="noopener">${esc(reto.csv.split("/").pop())}</a>. Al ejecutar se cargan como <code>datos.csv</code>.</p>` : ""}
       ${esTaller ? "" : `<div class="codigo-tabs" role="tablist" aria-label="Lenguaje de programación"><button type="button" data-codigo-lang="python" role="tab" aria-selected="${lang === "python"}" class="btn ${lang === "python" ? "" : "sec"}">Python ${estado(progreso, reto, "python").hecho ? "✓" : ""}</button><button type="button" data-codigo-lang="r" role="tab" aria-selected="${lang === "r"}" class="btn ${lang === "r" ? "" : "sec"}">R ${estado(progreso, reto, "r").hecho ? "✓" : ""}</button></div>`}
       <div class="codigo-layout">
         <div class="codigo-editor-col"><label for="codigo-editor-${n}-${reto.paso}">Código ${lang === "r" ? "R" : "Python"} editable</label>
           <textarea id="codigo-editor-${n}-${reto.paso}" class="codigo-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="codigo-ayuda-${n}">${esc(codigo)}</textarea>
-          <p class="muted" id="codigo-ayuda-${n}">Reemplazá <code>${lang === "r" ? "NA" : "None"}</code> en la línea <code>respuesta</code>${reto.grafico ? " y activá el gráfico quitando # de sus líneas" : ""}. Después pulsá «Ejecutar y comprobar».</p>
-          <div class="row codigo-actions"><button type="button" class="btn" data-codigo-run>▶ Ejecutar y comprobar</button><button type="button" class="btn sec" data-codigo-hint>💡 Pedir pista</button><button type="button" class="btn sec" data-codigo-help aria-expanded="${ayudaVisible}" aria-controls="codigo-mini-${n}-${reto.paso}">${ayudaVisible ? "Cerrar ayuda y ejemplos" : "📘 Ayuda y ejemplos"}</button><button type="button" class="btn sec" data-codigo-reset>Restaurar ejemplo</button><button type="button" class="btn sec" data-codigo-stop hidden>Detener</button></div>
-          <div class="codigo-ayuda-panel" id="codigo-mini-${n}-${reto.paso}" data-codigo-help-panel ${ayudaVisible ? "" : "hidden"}><strong>Miniayuda · paso ${reto.paso}: ${esc(reto.titulo)}</strong>${reto.pistas?.[0] ? `<p><b>Orientación:</b> ${esc(reto.pistas[0])}</p>` : ""}${reto.pistas?.[1] ? `<p><b>Herramientas sugeridas:</b> ${esc(reto.pistas[1])}</p>` : ""}<p>Los fragmentos de este paso muestran cómo preparar los datos o activar la figura. Adaptá el cálculo y reemplazá <code>${lang === "r" ? "NA" : "None"}</code> en tu editor.</p>${ejemplosBreves(reto, n)}</div>
+          <p class="muted" id="codigo-ayuda-${n}">Reemplazá <code>${lang === "r" ? "NA" : "None"}</code> en la línea <code>respuesta</code>${reto.grafico ? " y activá el gráfico quitando # de sus líneas" : ""}. La consola muestra ${lang === "r" ? "expresiones, print() y cat()" : "lo que escribas con print()"}, aunque añadas más líneas al programa.</p>
+          <div class="row codigo-actions"><button type="button" class="btn" data-codigo-run>▶ Ejecutar y comprobar</button><button type="button" class="btn sec" data-codigo-hint>💡 Pedir pista</button><button type="button" class="btn sec" data-codigo-help aria-expanded="${ayudaVisible}" aria-controls="codigo-mini-${n}-${reto.paso}">${ayudaVisible ? "Cerrar ayuda y ejemplos" : "📘 Ayuda y ejemplos"}</button><button type="button" class="btn sec" data-codigo-solution aria-expanded="${solucionVisible}" aria-controls="codigo-solucion-${n}-${reto.paso}">${solucionVisible ? "Ocultar solución" : "👁 Ver solución correcta"}</button><button type="button" class="btn sec" data-codigo-reset>Restaurar ejemplo</button><button type="button" class="btn sec" data-codigo-stop hidden>Detener</button></div>
           <p class="muted" data-codigo-intentos>Intentos de comprobación: ${actual.intentos || 0}</p>
           <div class="codigo-pista" data-codigo-pista role="status" aria-live="polite">${actual.pistas ? `Pista ${actual.pistas}/3: ${esc(reto.pistas[actual.pistas - 1])}` : ""}</div>
         </div>
@@ -196,6 +225,8 @@ export function codigoHtml(n, progreso = {}, usuarioId = "invitado") {
           <h4>Gráfico</h4><div class="codigo-grafico" data-codigo-grafico><p class="muted">${reto.grafico ? ultimo ? "Volvé a ejecutar para recuperar el gráfico." : "Tu visualización aparecerá aquí." : "Este paso se resuelve sin gráfico."}</p></div>
         </section>
       </div>
+      <div class="codigo-ayuda-panel" id="codigo-mini-${n}-${reto.paso}" data-codigo-help-panel ${ayudaVisible ? "" : "hidden"}><strong>Miniayuda · paso ${reto.paso}: ${esc(reto.titulo)}</strong>${reto.pistas?.[0] ? `<p><b>Orientación:</b> ${esc(reto.pistas[0])}</p>` : ""}${reto.pistas?.[1] ? `<p><b>Herramientas sugeridas:</b> ${esc(reto.pistas[1])}</p>` : ""}<p>Los fragmentos de este paso muestran cómo preparar los datos o activar la figura. Adaptá el cálculo y reemplazá <code>${lang === "r" ? "NA" : "None"}</code> en tu editor.</p>${ejemplosBreves(reto, n)}</div>
+      <div class="codigo-solucion-panel" id="codigo-solucion-${n}-${reto.paso}" data-codigo-solution-panel ${solucionVisible ? "" : "hidden"}><strong>Solución de referencia · ${lang === "r" ? "R" : "Python"}</strong><p>Podés compararla con tu intento y ejecutarla para ver cada resultado.</p><pre><code>${esc(solucionDe(reto, lang))}</code></pre><button type="button" class="btn sec" data-codigo-use-solution>Usar esta solución en el editor</button></div>
       <p class="muted codigo-memoria-nota">El código y las últimas respuestas se conservan mientras esta pestaña esté abierta. Podés volver a cualquier paso para revisarlos.</p>
       <div data-codigo-historial>${historialHtml(n, memoria)}</div>
       <button type="button" class="btn sec codigo-next" data-codigo-next ${resuelto && reto.paso < retos.length ? "" : "hidden"}>Siguiente paso →</button>
@@ -208,6 +239,24 @@ export function enlazarCodigo(n, progreso, guardar, usuarioId = "invitado") {
   const reto = retoDe(n), editor = raiz.querySelector(".codigo-editor"), feedback = raiz.querySelector("[data-codigo-feedback]"), pista = raiz.querySelector("[data-codigo-pista]"), salida = raiz.querySelector("[data-codigo-salida]"), grafico = raiz.querySelector("[data-codigo-grafico]"), run = raiz.querySelector("[data-codigo-run]"), stop = raiz.querySelector("[data-codigo-stop]"), siguiente = raiz.querySelector("[data-codigo-next]");
   const memoria = memoriaDe(usuarioId);
   const langActual = () => idiomaDe(n);
+  const presentacion = raiz.querySelector("[data-codigo-presentacion]");
+  if (presentacion) {
+    let diapositiva = 0;
+    const anterior = presentacion.querySelector("[data-codigo-slide-prev]");
+    const siguienteSlide = presentacion.querySelector("[data-codigo-slide-next]");
+    const actualizar = () => {
+      const numero = diapositiva + 1;
+      const imagen = presentacion.querySelector("[data-codigo-slide]");
+      imagen.src = `recursos/simulacion_r/slide-${String(numero).padStart(2, "0")}.png`;
+      imagen.alt = `Diapositiva ${numero}: ${TITULOS_PRESENTACION_R[diapositiva]}`;
+      presentacion.querySelector("[data-codigo-slide-title]").textContent = TITULOS_PRESENTACION_R[diapositiva];
+      presentacion.querySelector("[data-codigo-slide-count]").textContent = `${numero} de ${TITULOS_PRESENTACION_R.length}`;
+      anterior.disabled = diapositiva === 0;
+      siguienteSlide.disabled = diapositiva === TITULOS_PRESENTACION_R.length - 1;
+    };
+    anterior.addEventListener("click", () => { diapositiva--; actualizar(); });
+    siguienteSlide.addEventListener("click", () => { diapositiva++; actualizar(); });
+  }
   const guardarBorrador = () => { memoria.borradores[clave(reto, langActual())] = editor.value; guardarMemoria(usuarioId); };
   const pintarHistorial = () => {
     raiz.querySelector("[data-codigo-historial]").innerHTML = historialHtml(n, memoria);
@@ -246,6 +295,9 @@ export function enlazarCodigo(n, progreso, guardar, usuarioId = "invitado") {
   });
   const botonAyuda = raiz.querySelector("[data-codigo-help]"), panelAyuda = raiz.querySelector("[data-codigo-help-panel]");
   botonAyuda.addEventListener("click", () => { const abrir = panelAyuda.hidden; panelAyuda.hidden = !abrir; memoria.ayuda[n] = abrir; guardarMemoria(usuarioId); botonAyuda.setAttribute("aria-expanded", String(abrir)); botonAyuda.textContent = abrir ? "Cerrar ayuda y ejemplos" : "📘 Ayuda y ejemplos"; });
+  const botonSolucion = raiz.querySelector("[data-codigo-solution]"), panelSolucion = raiz.querySelector("[data-codigo-solution-panel]");
+  botonSolucion.addEventListener("click", () => { const abrir = panelSolucion.hidden; panelSolucion.hidden = !abrir; memoria.soluciones[clave(reto, langActual())] = abrir; guardarMemoria(usuarioId); botonSolucion.setAttribute("aria-expanded", String(abrir)); botonSolucion.textContent = abrir ? "Ocultar solución" : "👁 Ver solución correcta"; });
+  raiz.querySelector("[data-codigo-use-solution]").addEventListener("click", () => { editor.value = solucionDe(reto, langActual()); guardarBorrador(); editor.focus(); feedback.textContent = "Solución copiada al editor. Ejecutala para explorar la consola y el gráfico."; });
   raiz.querySelector("[data-codigo-hint]").addEventListener("click", () => {
     const k = clave(reto, langActual()), anterior = progreso[k] || {}, numeroPista = Math.min(3, (anterior.pistas || 0) + 1);
     progreso[k] = { ...anterior, pistas: numeroPista };
@@ -259,7 +311,7 @@ export function enlazarCodigo(n, progreso, guardar, usuarioId = "invitado") {
     const lang = langActual(), k = clave(reto, lang), codigo = editor.value;
     if (codigo.length > 12000) { feedback.textContent = "El ensayo admite hasta 12.000 caracteres."; return; }
     guardarBorrador(); setOcupado(true);
-    feedback.textContent = `Cargando ${lang === "r" ? "R" : "Python"} y ejecutando el código…`; pista.textContent = ""; salida.textContent = "Ejecutando el código. La primera carga del motor puede tardar unos segundos…"; mostrarVacio();
+    feedback.textContent = `Cargando ${lang === "r" ? "R" : "Python"} y ejecutando el código…`; salida.textContent = "Ejecutando el código. La primera carga del motor puede tardar unos segundos…"; mostrarVacio();
     let reloj;
     try {
       let csv = null;
@@ -276,12 +328,15 @@ export function enlazarCodigo(n, progreso, guardar, usuarioId = "invitado") {
       if (imagenes.length) grafico.replaceChildren();
       if (lang === "r") imagenes.forEach(img => { const canvas = document.createElement("canvas"); canvas.width = img.width; canvas.height = img.height; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", `Gráfico creado con R: ${reto.titulo}`); canvas.getContext("2d").drawImage(img, 0, 0); grafico.appendChild(canvas); img.close?.(); });
       else if (imagenes.length) { const img = document.createElement("img"); img.src = `data:image/png;base64,${resultado.imagen}`; img.alt = `Gráfico creado con Python: ${reto.titulo}`; grafico.appendChild(img); }
-      salida.textContent = `respuesta = ${mostrarRespuesta(resultado.respuesta)}${resultado.salida ? "\n\nSalida del programa:\n" + resultado.salida.slice(0, 2000) : ""}`;
-      const previo = progreso[k] || {}, intentos = (previo.intentos || 0) + 1;
-      const correcto = comprobarRespuesta(resultado.respuesta, reto.esperado) && (!reto.grafico || imagenes.length > 0);
+      salida.textContent = textoConsola(resultado);
+      const previo = progreso[k] || {}, evaluable = !resultado.error && resultado.respuestaPresente;
+      const intentos = (previo.intentos || 0) + (evaluable ? 1 : 0);
+      const correcto = evaluable && comprobarRespuesta(resultado.respuesta, reto.esperado) && (!reto.grafico || imagenes.length > 0);
       progreso[k] = { ...previo, intentos, hecho: previo.hecho || correcto };
       raiz.querySelector("[data-codigo-intentos]").textContent = `Intentos de comprobación: ${intentos}`;
-      if (correcto) feedback.textContent = `✓ Correcto. ${reto.explicacion} ${reto.grafico ? "Podés cambiar el gráfico y ejecutar de nuevo." : "Podés explorar otros valores y ejecutar de nuevo."}`;
+      if (resultado.error) feedback.textContent = "↻ El programa se ejecutó hasta el error. Revisá la salida de la consola, corregí el código y volvé a probar.";
+      else if (!resultado.respuestaPresente) feedback.textContent = "La consola mostró la ejecución. Definí la variable respuesta para comprobar el ejercicio.";
+      else if (correcto) feedback.textContent = `✓ Correcto. ${reto.explicacion} ${reto.grafico ? "Podés cambiar el gráfico y ejecutar de nuevo." : "Podés explorar otros valores y ejecutar de nuevo."}`;
       else feedback.textContent = `↻ Todavía no. ${reto.grafico && !imagenes.length ? "Falta ejecutar el gráfico. " : ""}Compará tu resultado con la consigna y pedí una pista si la necesitás.`;
       memoria.resultados[k] = { codigo, respuesta: mostrarRespuesta(resultado.respuesta), salida: salida.textContent, feedback: feedback.textContent, correcto };
       guardarMemoria(usuarioId); pintarHistorial();

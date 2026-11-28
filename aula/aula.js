@@ -976,7 +976,7 @@ function vPractica(n) {
   const lenguaje = n === 9 ? "R" : "Python", progreso = codigoProgreso(S.codigo, n);
   return `<span class="tag">Módulo ${n} · Taller abierto a docentes y estudiantes</span><h1>Prácticas guiadas de ${lenguaje}</h1>
     <p class="sub">Cuatro bloques y 12 pasos: datos manuales, simulados e importados; construcción de figuras por capas; regresión, series de tiempo, mapas de calor territoriales y escalas Likert.</p>
-    <div class="card"><p><b>Avance:</b> ${progreso.done}/${progreso.items} pasos. Cada paso tiene una consigna, código editable, consola, gráfico y pistas. Podés repetirlo y volver a tus respuestas durante esta sesión.</p>
+    <div class="card"><p><b>Avance:</b> ${progreso.done}/${progreso.items} pasos. Cada paso tiene una consigna, código editable, consola, gráfico, pistas y una solución completa que podés ejecutar. Podés repetirlo y volver a tus respuestas durante esta sesión.</p>
     <p class="muted">Las bases de los talleres son sintéticas. El mapa de calor territorial compara categorías en una cuadrícula; no muestra límites geográficos. En R, el bloque de capas usa ggplot2 y la primera ejecución descarga el paquete.</p></div>
     ${codigoHtml(n, S.codigo, USER?.uid)}`;
 }

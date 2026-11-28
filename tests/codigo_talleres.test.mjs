@@ -38,3 +38,13 @@ test("el módulo R queda dedicado a R y el de Python a Python", () => {
   assert.doesNotMatch(python, /data-codigo-lang=/);
   assert.doesNotMatch(python, /Ejemplo en R/);
 });
+
+test("la presentación R y sus trece vistas están disponibles para publicar", () => {
+  const base = new URL("../aula/recursos/", import.meta.url);
+  const pptx = readFileSync(fileURLToPath(new URL("simulacion_distribuciones_salarios_R.pptx", base)));
+  assert.equal(pptx.subarray(0, 2).toString(), "PK");
+  for (let n = 1; n <= 13; n++) {
+    const png = readFileSync(fileURLToPath(new URL(`simulacion_r/slide-${String(n).padStart(2, "0")}.png`, base)));
+    assert.equal(png.subarray(1, 4).toString(), "PNG");
+  }
+});
