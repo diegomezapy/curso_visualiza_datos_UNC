@@ -157,13 +157,6 @@ function videosHtml(s) {
    <div class="vinfo"><b>${esc(v.t)}</b>${v.nota ? `<div class="muted">${esc(v.nota)}</div>` : ""}
    <div class="row" style="justify-content:space-between;margin-top:.3rem"><label class="chk2"><input type="checkbox" data-vis="${v.id}" ${S.done["vid_" + v.id] ? "checked" : ""}> Visto</label><a target="_blank" rel="noopener" href="${ytUrl(v)}">Abrir en YouTube ↗</a></div></div></div>`).join("")}</div>`;
 }
-function grabacionesMoodleHtml(n) {
-  const grabaciones = (D.clases_moodle || []).filter(c => +c.sesion === n && c.visible !== false);
-  if (!grabaciones.length) return "";
-  return `<h2>🎥 Grabaciones publicadas en Moodle</h2><div class="card"><ul class="res">${grabaciones.map(c =>
-    `<li><span class="ico">▶</span><a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(c.titulo)}</a> <span class="muted">· acceso mediante Moodle FACET</span></li>`
-  ).join("")}</ul></div>`;
-}
 function lecturasHtml(s) {
   if (!s.lecturas?.length) return "";
   return `<h2>📚 Lecturas y documentos</h2><div class="card"><ul class="res">${s.lecturas.map(l => `<li><span class="ico">${LEC_ICO[l.tipo] || "🔗"}</span><span><a target="_blank" rel="noopener" href="${esc(l.u)}">${esc(l.t)}</a> <span class="tag">${esc(l.idioma)}</span>${l.nota ? ` <span class="muted">· ${esc(l.nota)}</span>` : ""}</span></li>`).join("")}</ul></div>`;
@@ -262,7 +255,7 @@ function vSesion(n) {
   <h2>🎯 Objetivos</h2><div class="card"><ul style="margin:0;padding-left:1.2rem">${s.objetivos.map(o => `<li>${esc(o)}</li>`).join("")}</ul></div>
   <p><a class="btn sm" href="#/clases/s${n}">🎥 Ver clases grabadas de esta sesión</a></p>
   ${mediaHtml(s)}
-  ${grabacionesMoodleHtml(n)}${videosHtml(s)}${lecturasHtml(s)}
+  ${videosHtml(s)}${lecturasHtml(s)}
   <h2>🧰 Materiales de la sesión</h2><div class="card"><ul class="res">${s.recursos.map(r => `<li><span class="ico">${ico[r.k] || "🔗"}</span>${r.u ? `<a href="${esc(r.u)}" target="${r.k === "guia" ? "_self" : "_blank"}" rel="noopener">${esc(r.t)}</a>` : esc(r.t)}</li>`).join("")}</ul>
    <p class="muted" style="margin:.5rem 0 0">🐍 <b>Python</b> en Colab (<i>Entorno de ejecución → Ejecutar todas</i>) · 📊 <b>R</b> en RStudio: abrí el .Rmd, presioná <i>Knit</i> y publicá con <i>Publish → RPubs</i>. Datasets en <a href="#/recursos">Recursos</a>; guía en <a href="../materiales/pdf/00_guia_inicio.pdf" target="_blank">Guía de inicio (PDF)</a>.</p></div>
   <h2>✅ Actividades y entregas</h2>
@@ -758,7 +751,7 @@ function bindDocente() {
 
 /* ---------- clases grabadas ---------- */
 let CLASES = [], CL_FILTRO = "todas", CL_EDIT = null;
-// Acepta YouTube, Google Drive o cualquier https (se abre en pestaña nueva). Devuelve {tipo, id, embed(inicio)}.
+// Solo los enlaces directos de YouTube y Drive se pueden reproducir dentro del aula.
 function parseVideo(u) {
   let x; try { x = new URL(String(u).trim()); } catch { return null; }
   if (x.protocol !== "https:") return null;
@@ -770,21 +763,24 @@ function parseVideo(u) {
   if (h === "drive.google.com") { const m = x.pathname.match(/\/file\/d\/([\w-]+)/) || (x.searchParams.get("id") ? [0, x.searchParams.get("id")] : null); if (m) return { tipo: "drive", id: m[1], embed: () => `https://drive.google.com/file/d/${m[1]}/preview` }; }
   return { tipo: "ext", id: null, url: x.href };
 }
+const videoIntegrable = v => v?.tipo === "yt" || v?.tipo === "drive";
 const hms = t => t.split(":").reverse().reduce((a, v, i) => a + (+v || 0) * 60 ** i, 0);
 function capitulos(txt) { return String(txt || "").split("\n").map(l => l.trim().match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$/)).filter(Boolean).map(m => ({ t: m[1], s: hms(m[1]), n: m[2] })); }
 async function vClases() {
   let errorClases = "";
   try { CLASES = await B.listarClases(); } catch (e) { CLASES = []; errorClases = `<div class="card note">No se pudieron leer otras clases: ${esc(msgError(e))}</div>`; }
-  CLASES = [...(D.clases_moodle || []), ...CLASES];
+  // Una edición del docente en Firestore sustituye la ficha heredada con el mismo ID.
+  CLASES = [...new Map([...(D.clases_moodle || []), ...CLASES].map(c => [c.id, c])).values()];
   CLASES = CLASES.filter(c => ES_DOC || c.visible !== false).sort((a, b) => (b.fecha || "").localeCompare(a.fecha || ""));
   const lista = CLASES.filter(c => CL_FILTRO === "todas" || String(c.sesion) === CL_FILTRO.slice(1));
   const chips = [["todas", "Todas"], ...D.sesiones.map(s => ["s" + s.n, "Sesión " + s.n])];
-  const vistas = CLASES.filter(c => S.done["rec_" + c.id]).length;
+  const disponibles = CLASES.filter(c => videoIntegrable(parseVideo(c.url)));
+  const vistas = disponibles.filter(c => S.done["rec_" + c.id]).length;
   const form = ES_DOC ? `<details class="card" id="clform" ${CL_EDIT ? "open" : ""}><summary><b>${CL_EDIT ? "✏️ Editar clase" : "➕ Cargar una clase grabada"}</b> <span class="muted">(solo docentes)</span></summary>
-   <p class="muted">Subí la grabación a Google Drive (carpeta con acceso solo para el grupo) o a YouTube como <b>no listado</b>, y pegá acá el enlace. El aula no almacena el video.</p>
+   <p class="muted">Pegá el enlace directo de Google Drive o YouTube. El video se reproducirá aquí. En Drive, concedé acceso de lectura a los estudiantes; ingresar al aula no concede permiso al archivo.</p>
    <form id="clf" class="form-grid">
     <div><label for="cl_t">Título</label><input id="cl_t" type="text" required maxlength="150" value="${esc(CL_EDIT?.titulo || "")}"></div>
-    <div><label for="cl_u">Enlace del video (https)</label><input id="cl_u" type="url" required placeholder="https://drive.google.com/file/d/…/view  ·  https://youtu.be/…" value="${esc(CL_EDIT?.url || "")}"></div>
+    <div><label for="cl_u">Enlace del video (https)</label><input id="cl_u" type="url" required placeholder="https://drive.google.com/file/d/…/view  ·  https://youtu.be/…" value="${esc(videoIntegrable(parseVideo(CL_EDIT?.url)) ? CL_EDIT.url : "")}"></div>
     <div><label for="cl_s">Sesión</label><select id="cl_s">${D.sesiones.map(s => `<option value="${s.n}" ${+CL_EDIT?.sesion === s.n ? "selected" : ""}>${s.n}. ${esc(s.corto)}</option>`).join("")}</select></div>
     <div><label for="cl_f">Fecha de la clase</label><input id="cl_f" type="date" required value="${esc(CL_EDIT?.fecha || new Date().toISOString().slice(0, 10))}"></div>
     <div style="grid-column:1/-1"><label for="cl_n">Notas / resumen (opcional)</label><textarea id="cl_n" rows="2" maxlength="600">${esc(CL_EDIT?.notas || "")}</textarea></div>
@@ -792,22 +788,23 @@ async function vClases() {
     <label class="chk" style="grid-column:1/-1;margin-top:0"><input id="cl_v" type="checkbox" ${CL_EDIT && CL_EDIT.visible === false ? "" : "checked"}> Visible para los estudiantes</label>
     <div style="grid-column:1/-1" class="row"><button class="btn" type="submit">${CL_EDIT ? "Guardar cambios" : "Publicar clase"}</button>${CL_EDIT ? '<button class="btn sm" type="button" id="cl_x">Cancelar</button>' : ""}</div>
    </form></details>` : "";
-  const card = c => { const v = parseVideo(c.url) || {}, caps = capitulos(c.capitulos), visto = !!S.done["rec_" + c.id];
-    const player = v.tipo === "ext" ? `<div class="vbox" style="display:grid;place-items:center"><a class="btn" target="_blank" rel="noopener noreferrer" href="${esc(v.url)}">▶ ${c.origen === "moodle" ? "Abrir en Moodle" : "Abrir grabación"}</a></div>`
-      : `<div class="vbox" id="cb_${esc(c.id)}"><button class="vthumb ${v.tipo === "drive" ? "pl" : ""}" data-cplay="${esc(c.id)}" aria-label="Reproducir: ${esc(c.titulo)}" ${v.tipo === "yt" ? `style="background-image:url(https://i.ytimg.com/vi/${v.id}/hqdefault.jpg)"` : ""}><span>▶</span></button></div>`;
-    return `<div class="vcard">${player}<div class="vinfo"><div class="row" style="justify-content:space-between"><span class="tag">Sesión ${esc(c.sesion)} · ${esc(c.fecha)}</span>${c.origen === "moodle" ? '<span class="tag">Moodle FACET</span>' : ""}${c.visible === false ? '<span class="tag warn">Oculta</span>' : ""}</div>
-     <b>${esc(c.titulo)}</b>${c.notas ? `<div class="muted">${esc(c.notas)}</div>` : ""}
-     ${caps.length ? `<div class="chips">${caps.map(k => v.tipo === "yt" ? `<a href="#" data-cseek="${esc(c.id)}" data-s="${k.s}">${esc(k.t)} ${esc(k.n)}</a>` : `<span class="chip" style="font-size:.75rem">${esc(k.t)} ${esc(k.n)}</span>`).join("")}</div>` : ""}
-     <div class="row" style="margin-top:.5rem;justify-content:space-between"><label class="chk2"><input type="checkbox" data-cvis="${esc(c.id)}" ${visto ? "checked" : ""}> Ya la vi</label>
-     <span><a class="btn sm" href="#/sesion/${esc(c.sesion)}">Ir a la sesión</a>${ES_DOC && c.origen !== "moodle" ? ` <button class="btn sm" data-cedit="${esc(c.id)}">Editar</button> <button class="btn sm" data-chide="${esc(c.id)}">${c.visible === false ? "Mostrar" : "Ocultar"}</button> <button class="btn sm" data-cdel="${esc(c.id)}">🗑 Eliminar</button>` : ""}</span></div></div></div>`; };
-  return `<h1>🎥 Clases grabadas</h1><p class="sub">Si faltaste o querés repasar: mirá la clase y marcá <i>Ya la vi</i>. ${CLASES.length ? `Viste <b>${vistas}</b> de <b>${CLASES.length}</b>.` : ""}</p>${demoBanner()}
+  const card = c => { const v = parseVideo(c.url), integrable = videoIntegrable(v), caps = capitulos(c.capitulos), visto = !!S.done["rec_" + c.id], base = (D.clases_moodle || []).some(x => x.id === c.id);
+    const player = integrable
+      ? `<div class="vbox" id="cb_${esc(c.id)}"><button class="vthumb ${v.tipo === "drive" ? "pl" : ""}" data-cplay="${esc(c.id)}" aria-label="Reproducir: ${esc(c.titulo)}" ${v.tipo === "yt" ? `style="background-image:url(https://i.ytimg.com/vi/${v.id}/hqdefault.jpg)"` : ""}><span>▶ Reproducir aquí</span></button></div>`
+      : `<div class="vbox" style="display:grid;place-items:center;padding:1.25rem;text-align:center"><span style="color:#e6f1ff">Grabación pendiente de enlace directo${ES_DOC ? ". Usá Editar para agregarlo." : "."}</span></div>`;
+    return `<div class="vcard">${player}<div class="vinfo"><div class="row" style="justify-content:space-between"><span class="tag">Sesión ${esc(c.sesion)} · ${esc(c.fecha)}</span>${!integrable ? '<span class="tag warn">Pendiente</span>' : ""}${c.visible === false ? '<span class="tag warn">Oculta</span>' : ""}</div>
+     <b>${esc(c.titulo)}</b>${c.notas ? `<div class="muted">${esc(c.notas)}</div>` : ""}${v?.tipo === "drive" ? '<div class="muted">Usá tu cuenta de Google con acceso institucional FACET para reproducirla.</div>' : ""}
+     ${caps.length ? `<div class="chips">${caps.map(k => v?.tipo === "yt" ? `<a href="#" data-cseek="${esc(c.id)}" data-s="${k.s}">${esc(k.t)} ${esc(k.n)}</a>` : `<span class="chip" style="font-size:.75rem">${esc(k.t)} ${esc(k.n)}</span>`).join("")}</div>` : ""}
+     <div class="row" style="margin-top:.5rem;justify-content:space-between">${integrable ? `<label class="chk2"><input type="checkbox" data-cvis="${esc(c.id)}" ${visto ? "checked" : ""}> Ya la vi</label>` : "<span></span>"}
+     <span><a class="btn sm" href="#/sesion/${esc(c.sesion)}">Ir a la sesión</a>${ES_DOC ? ` <button class="btn sm" data-cedit="${esc(c.id)}">Editar</button> <button class="btn sm" data-chide="${esc(c.id)}">${c.visible === false ? "Mostrar" : "Ocultar"}</button>${base ? "" : ` <button class="btn sm" data-cdel="${esc(c.id)}">🗑 Eliminar</button>`}` : ""}</span></div></div></div>`; };
+  return `<h1>🎥 Clases grabadas</h1><p class="sub">Si faltaste o querés repasar, reproducí la clase aquí y marcá <i>Ya la vi</i>. ${disponibles.length ? `Viste <b>${vistas}</b> de <b>${disponibles.length}</b> disponibles.` : ""}</p>${demoBanner()}
   ${form}${errorClases}<div class="chips2" style="margin:.8rem 0">${chips.map(([k, t]) => `<a class="chip ${CL_FILTRO === k ? "on" : ""}" href="#/clases/${k}">${t}</a>`).join("")}</div>
   ${lista.length ? `<div class="vgrid">${lista.map(card).join("")}</div>` : `<div class="card muted">Todavía no hay clases grabadas${CL_FILTRO !== "todas" ? " para esta sesión" : ""}.${ES_DOC ? " Cargá la primera con el formulario de arriba." : " El docente las publicará acá."}</div>`}
   <p class="muted">Las grabaciones son material del curso: no las descargues ni compartas fuera del grupo.</p>`;
 }
 function bindClases() {
   const por = id => CLASES.find(c => c.id === id);
-  const play = (id, t) => { const c = por(id), v = c && parseVideo(c.url); if (!v || v.tipo === "ext") return;
+  const play = (id, t) => { const c = por(id), v = c && parseVideo(c.url); if (!videoIntegrable(v)) return;
     $("#cb_" + id).innerHTML = `<iframe src="${v.embed(t)}" title="${esc(c.titulo)}" loading="lazy" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; };
   $$("[data-cplay]").forEach(b => b.addEventListener("click", () => play(b.dataset.cplay)));
   $$("[data-cseek]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); play(a.dataset.cseek, a.dataset.s); }));
@@ -819,7 +816,7 @@ function bindClases() {
     try { await B.eliminarClase(b.dataset.cdel); aviso("Clase eliminada"); render(); } catch (e) { aviso(msgError(e), "bad"); } }));
   $("#cl_x")?.addEventListener("click", () => { CL_EDIT = null; render(); });
   $("#clf")?.addEventListener("submit", async e => { e.preventDefault();
-    const url = $("#cl_u").value.trim(), v = parseVideo(url); if (!v) return aviso("El enlace debe empezar con https://", "bad");
+    const url = $("#cl_u").value.trim(), v = parseVideo(url); if (!videoIntegrable(v)) return aviso("Usá un enlace directo de Drive o YouTube para reproducirlo aquí.", "bad");
     const c = { id: CL_EDIT?.id || "c" + Date.now().toString(36), titulo: $("#cl_t").value.trim(), url, sesion: +$("#cl_s").value, fecha: $("#cl_f").value, notas: $("#cl_n").value.trim(), capitulos: $("#cl_c").value.trim(), visible: $("#cl_v").checked };
     try { await B.guardarClase(c); aviso(CL_EDIT ? "Clase actualizada ✔" : "Clase publicada ✔"); CL_EDIT = null; render(); } catch (er) { aviso(msgError(er), "bad"); } });
 }

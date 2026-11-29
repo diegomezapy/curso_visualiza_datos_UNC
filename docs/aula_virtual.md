@@ -47,9 +47,12 @@ Las respuestas por pregunta se conservan desde la activación de esta función. 
 
 ## Clases grabadas
 
-Menú **🎥 Clases grabadas** (`#/clases`). El aula **no aloja videos**: el docente sube la grabación a Google Drive (carpeta con acceso solo para el grupo) o a YouTube como *no listado* y carga el enlace desde esa misma pantalla (formulario visible solo para docentes).
+Menú **🎥 Clases grabadas** (`#/clases`). El aula **no aloja videos**: el docente sube la grabación a Google Drive (carpeta con acceso solo para el grupo) o a YouTube como *no listado* y carga el enlace directo desde esa misma pantalla (formulario visible solo para docentes). La ficha de cada unidad enlaza a la sesión grabada dentro del aula.
 
-- Acepta enlaces de YouTube (reproductor incrustado, capítulos clicables), de Drive (`/file/d/…`, vista previa incrustada) y cualquier otro `https` (botón "Abrir grabación").
+- Acepta enlaces directos de YouTube (reproductor incrustado, capítulos clicables) o Drive (`/file/d/…`, vista previa incrustada). Los cinco recursos publicados en Moodle ya están vinculados con sus archivos originales de Drive y se reproducen desde el aula, sin enlaces de salida a Moodle.
+- Las fichas iniciales se pueden editar y ocultar. La edición en Firestore sustituye la ficha base con el mismo ID sin crear duplicados.
+- Los cinco archivos se abrieron con una cuenta institucional FACET; una cuenta personal recibió «Necesitas acceso» para la clase 1. El ingreso al aula no concede acceso a Drive: los estudiantes deben usar una cuenta de Google con permiso sobre cada archivo. La ruta `/preview` de la clase 4 cargó correctamente con la cuenta institucional. Falta comprobar el reproductor dentro del aula con una cuenta estudiantil.
+- Moodle titula «Clase 2.1 · 12/11/2026» al recurso 6800, pero el archivo al que apunta se titula «Visualización de Datos - 2026/11/14 07:57 GMT-03:00 - Recording». Se conserva el rótulo de Moodle hasta que el docente confirme la fecha que debe mostrarse.
 - Capítulos: una línea por capítulo, `12:40 Título`.
 - Cada alumno marca "Ya la vi"; se guarda en su progreso (`rec_<id>`).
 - "Ocultar" es solo de interfaz: la regla de Firestore deja leer la colección a cualquier usuario con sesión. El control real de acceso es el del video en Drive/YouTube.

@@ -13,3 +13,4 @@ ipykernel>=6.0
 kaleido>=0.2.1
 dash>=2.16        # opcional (sesión 5)
 markdown>=3.5
+Pillow>=10.0       # GIF del curso (tools/crear_gif_curso.py)

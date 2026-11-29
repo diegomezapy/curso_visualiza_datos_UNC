@@ -1,7 +1,7 @@
 [
-  {"id":"moodle-6799","titulo":"Clase 1 · 13/11/2026","sesion":1,"fecha":"2026-11-13","url":"https://www.facet-unc.edu.py/moodle/mod/url/view.php?id=6799","origen":"moodle","visible":true},
-  {"id":"moodle-6800","titulo":"Clase 2.1 · 12/11/2026","sesion":2,"fecha":"2026-11-12","url":"https://www.facet-unc.edu.py/moodle/mod/url/view.php?id=6800","origen":"moodle","visible":true},
-  {"id":"moodle-6801","titulo":"Clase 2.2 · 14/11/2026","sesion":2,"fecha":"2026-11-14","url":"https://www.facet-unc.edu.py/moodle/mod/url/view.php?id=6801","origen":"moodle","visible":true},
-  {"id":"moodle-6805","titulo":"Clase 3 · 20/11/2026","sesion":3,"fecha":"2026-11-20","url":"https://www.facet-unc.edu.py/moodle/mod/url/view.php?id=6805","origen":"moodle","visible":true},
-  {"id":"moodle-6806","titulo":"Clase 4 · 21/11/2026","sesion":4,"fecha":"2026-11-21","url":"https://www.facet-unc.edu.py/moodle/mod/url/view.php?id=6806","origen":"moodle","visible":true}
+  {"id":"moodle-6799","titulo":"Clase 1 · 13/11/2026","sesion":1,"fecha":"2026-11-13","url":"https://drive.google.com/file/d/1Pj-zHXyHUeZSzZB1KBp1aqYDcex7miBZ/view","origen":"drive","visible":true},
+  {"id":"moodle-6800","titulo":"Clase 2.1 · 12/11/2026","sesion":2,"fecha":"2026-11-12","url":"https://drive.google.com/file/d/18ImMAkaXRvXDQDTTpRoAnFd6VUSNjlTg/view","origen":"drive","visible":true},
+  {"id":"moodle-6801","titulo":"Clase 2.2 · 14/11/2026","sesion":2,"fecha":"2026-11-14","url":"https://drive.google.com/file/d/1V4_8RWb1B6kK5UvftVO9cseMOxXkRiLo/view","origen":"drive","visible":true},
+  {"id":"moodle-6805","titulo":"Clase 3 · 20/11/2026","sesion":3,"fecha":"2026-11-20","url":"https://drive.google.com/file/d/1dGtbkZh5OWYAascWpJ0-g7vWyFFf0n6G/view","origen":"drive","visible":true},
+  {"id":"moodle-6806","titulo":"Clase 4 · 21/11/2026","sesion":4,"fecha":"2026-11-21","url":"https://drive.google.com/file/d/1C-9OtdaOBzJQE13mG6u1CQZeQZLfccww/view","origen":"drive","visible":true}
 ]
