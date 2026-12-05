@@ -9,6 +9,7 @@ Material docente para Visualización de Datos, FACET-UNC. Los datos proceden de 
 3. `figuras_anomalias.R`: reproduce cinco figuras y una curva de concentración a partir de los CSV originales.
 4. `modelo_dncp_looker.csv` y `modelo_dncp_looker.xlsx`: la misma tabla derivada, lista para importar en Data Studio, una fila por adjudicación.
 5. `fig_*.png`: figuras verificadas del taller.
+6. `Presentacion_DNCP_anomalias_UNC.pdf` y `.pptx`: presentación de 33 diapositivas para seguir y proyectar el ensayo en clase. El PPTX contiene imágenes de las diapositivas; los scripts R anteriores contienen el código editable y reproducible.
 
 Ejecutar los tres scripts en ese orden en RStudio, con este directorio como carpeta de trabajo. Se requieren los paquetes `data.table` y `ggplot2`.
 
