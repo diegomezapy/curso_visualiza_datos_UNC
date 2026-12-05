@@ -12,7 +12,7 @@ export const iniciarVis = c => { ctx = { ...ctx, ...c }; try { VIS.edicion = loc
 export const cuantos = () => Object.keys(VIS.ocultos).length;
 
 /* Rutas del menú que se pueden ocultar o eliminar (Inicio, Mi perfil y Panel docente nunca). */
-export const NAV_OCULTABLES = ["calendario", "clases", "datos", "tutor", "notas", "recursos", "sesion"];
+export const NAV_OCULTABLES = ["calendario", "clases", "datos", "dncp", "tutor", "notas", "recursos", "sesion"];
 export const claveRuta = (a, n) => NAV_OCULTABLES.includes(a) ? "nav:/" + a + (a === "sesion" ? "/" + n : "") : null;
 export const rutaOculta = (a, n) => { const k = claveRuta(a, n); return !!(k && (VIS.ocultos[k] || VIS.eliminados[k])); };
 
@@ -81,7 +81,7 @@ export function aplicarNav() {
 }
 
 /* ---------- contenido de la vista ---------- */
-const EDITABLES = new Set(["", "sesion", "calendario", "clases", "datos", "tutor", "recursos", "notas"]);
+const EDITABLES = new Set(["", "sesion", "calendario", "clases", "datos", "dncp", "tutor", "recursos", "notas"]);
 function agrupar(main) {
   if (main.querySelector(":scope > section.vz")) return;
   let cur = null;

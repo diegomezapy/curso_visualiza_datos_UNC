@@ -25,6 +25,10 @@
   },
   "formulario_entregas": "",
   "moodle_curso": "https://www.facet-unc.edu.py/moodle/course/view.php?id=271",
+  "dncp": {
+    "tablero_url": "https://datastudio.google.com/reporting/3fbc0ea1-3104-49a7-b78c-a1fc00cb06e0/page/Bw1EG",
+    "embed_url": "https://datastudio.google.com/embed/reporting/3fbc0ea1-3104-49a7-b78c-a1fc00cb06e0/page/Bw1EG"
+  },
   "contacto_docente": "",
   "fechas": {
     "1": "",

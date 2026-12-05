@@ -17,7 +17,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 const empty = () => ({ perfil: {}, done: {}, quiz: {}, auto: {}, oficial: {}, enlaces: {}, codigo: {} });
 let S = empty(), USER = null, PERFIL = null, ES_DOC = false, ocupado = false, B;
-const KINV = "cvd_invitado", RUTAS_INV = ["", "sesion", "recursos", "calendario", "tutor", "datos", "foro", "foros"];
+const KINV = "cvd_invitado", RUTAS_INV = ["", "sesion", "recursos", "calendario", "tutor", "datos", "dncp", "foro", "foros"];
 let INV = false; try { INV = sessionStorage.getItem(KINV) === "1"; } catch {}
 const setInv = v => { INV = !!v; try { v ? sessionStorage.setItem(KINV, "1") : sessionStorage.removeItem(KINV); } catch {} };
 let tmr;
@@ -71,13 +71,13 @@ const bar = (p, cls = "") => `<div class="bar ${cls}" role="progressbar" aria-va
 function navHtml(ruta) {
   const it = (h, t, extra = "") => `<a href="#${h}" ${ruta === h ? 'aria-current="page"' : ""}><span>${t}</span>${extra}</a>`;
   if (!USER) {
-    let g = it("/", "🏠 Inicio") + it("/foros", "💬 Foros por unidad", '<span class="dot">8 foros</span>') + it("/foro/prensa", "📰 Foro de prensa", '<span class="dot">Unidad 3</span>') + it("/calendario", "📅 Calendario") + it("/datos", "🗺️ Datos abiertos") + it("/tutor", "👤 El tutor") + it("/recursos", "📚 Recursos") + `<div class="grp">Módulos</div>`;
+    let g = it("/", "🏠 Inicio") + it("/foros", "💬 Foros por unidad", '<span class="dot">8 foros</span>') + it("/foro/prensa", "📰 Foro de prensa", '<span class="dot">Unidad 3</span>') + it("/calendario", "📅 Calendario") + it("/datos", "🗺️ Datos abiertos") + it("/dncp", "🔎 Taller DNCP") + it("/tutor", "👤 El tutor") + it("/recursos", "📚 Recursos") + `<div class="grp">Módulos</div>`;
     D.sesiones.forEach(s => { g += it(`/sesion/${s.n}`, `${s.n}. ${esc(s.corto)}`); });
     g += it("/practica/r", "9. Prácticas guiadas R") + it("/practica/python", "10. Prácticas guiadas Python");
     g += `<div class="grp">Cuenta</div>` + it("/acceso", "🔑 Ingresar o crear cuenta");
     $("#nav").innerHTML = g; $("#user").textContent = "Ingresar"; $("#user").setAttribute("href", "#/acceso"); aplicarNav(); return;
   }
-  let h = it("/", "🏠 Inicio") + it("/foros", "💬 Foros por unidad", '<span class="dot">8 foros</span>') + it("/foro/prensa", "📰 Foro de prensa", '<span class="dot">Unidad 3</span>') + it("/calendario", "📅 Calendario") + it("/clases", "🎥 Clases grabadas") + it("/datos", "🗺️ Datos abiertos") + it("/tutor", "👤 El tutor") + it("/notas", "📊 Mis notas") + it("/recursos", "📚 Recursos") + `<div class="grp">Módulos</div>`;
+  let h = it("/", "🏠 Inicio") + it("/foros", "💬 Foros por unidad", '<span class="dot">8 foros</span>') + it("/foro/prensa", "📰 Foro de prensa", '<span class="dot">Unidad 3</span>') + it("/calendario", "📅 Calendario") + it("/clases", "🎥 Clases grabadas") + it("/datos", "🗺️ Datos abiertos") + it("/dncp", "🔎 Taller DNCP") + it("/tutor", "👤 El tutor") + it("/notas", "📊 Mis notas") + it("/recursos", "📚 Recursos") + `<div class="grp">Módulos</div>`;
   D.sesiones.forEach(s => { const p = progSes(s); h += it(`/sesion/${s.n}`, `${s.n}. ${esc(s.corto)}`, `<span class="dot">${p.pct >= 1 ? "✅" : Math.round(p.pct * 100) + "%"}</span>`); });
   for (const [numero, lenguaje] of [[9, "R"], [10, "Python"]]) {
     const p = codigoProgreso(S.codigo, numero);
@@ -116,6 +116,14 @@ function bloqueTrabajoPractico(ubicacion) {
     <p class="muted tp-pesos">Evaluación del curso: cuestionarios 25 %, foros 25 %, trabajo final 30 % y edición conjunta de documentos y tableros 20 %.</p>
   </section>`;
 }
+function bloqueDNCP() {
+  return `<section class="card dncp-bloque" aria-labelledby="dncp-titulo">
+    <span class="tag">Taller visual con datos públicos · sin nota</span>
+    <h2 id="dncp-titulo">🔎 ¿Dónde aparecen montos atípicos en las contrataciones?</h2>
+    <p>Uní cinco tablas de la DNCP con R y <code>data.table</code>. Explorá distribuciones, mapas de calor y casos comparados con sus pares. El modelo conserva una fila por adjudicación.</p>
+    <div class="row"><a class="btn" href="#/dncp">Abrir el taller y los archivos →</a><a class="btn sec" href="recursos/dncp/modelo_dncp_looker.csv" download>Descargar modelo CSV</a></div>
+  </section>`;
+}
 function vInicio() {
   const reg = PERFIL?.nombres;
   const sig = D.sesiones.find(s => progSes(s).pct < 1);
@@ -124,6 +132,7 @@ function vInicio() {
   <p class="sub">${esc(C.curso)} · ${esc(C.programa)} · ${esc(C.semestre)}</p>
   <div class="card foro-promo"><div><span class="tag">Ocho unidades · ocho debates</span><h2>💬 Foros de discusión</h2><p>En cada unidad, defendé una decisión con evidencia y poné a prueba una propuesta de otra persona.</p></div><a class="btn" href="#/foros">Explorar los foros →</a></div>
   ${bloqueTrabajoPractico("inicio")}
+  ${bloqueDNCP()}
   <div class="kpis">
     <div class="card"><div class="muted">Avance de las ocho unidades</div><div class="big">${Math.round(progTotal() * 100)}%</div>${bar(progTotal())}</div>
     <div class="card"><div class="muted">Cuestionarios / 25</div><div class="big">${fmt(c.cuestionarios)}</div><div class="muted">mejores 6 de ${Object.keys(D.quizzes).length} cuestionarios</div></div>
@@ -252,6 +261,7 @@ function vSesion(n) {
   <h1>${esc(s.titulo)}</h1><p class="sub">${esc(s.resumen)}${C.fechas?.[n] ? " · <b>" + esc(C.fechas[n]) + "</b>" : ""}</p>
   <div id="progreso_sesion_${n}">${bar(p.pct, p.pct >= 1 ? "ok" : "")}<span class="muted">${p.done}/${p.items} completado</span></div>
   ${n === 8 ? bloqueTrabajoPractico("sesion8") : ""}
+  ${n === 5 ? bloqueDNCP() : ""}
   <h2>🎯 Objetivos</h2><div class="card"><ul style="margin:0;padding-left:1.2rem">${s.objetivos.map(o => `<li>${esc(o)}</li>`).join("")}</ul></div>
   <p><a class="btn sm" href="#/clases/s${n}">🎥 Ver clases grabadas de esta sesión</a></p>
   ${mediaHtml(s)}
@@ -431,6 +441,7 @@ function vNotas() {
 /* ---------- recursos ---------- */
 function vRecursos() {
   return `<h1>Recursos del curso</h1><p class="sub">Todo el material en un solo lugar.</p>
+  ${bloqueDNCP()}
   <h2>📁 Google Drive</h2><div class="card"><ul class="res">
    <li><span class="ico">📂</span><a target="_blank" rel="noopener" href="${drive(C.drive.raiz)}">Carpeta general del aula</a></li>
    <li><span class="ico">📘</span><a target="_blank" rel="noopener" href="${drive(C.drive.programa)}">Programa y guías</a></li>
@@ -454,6 +465,42 @@ python tools/py2nb.py &amp;&amp; jupyter lab
   <h2>🔤 Glosario</h2><div class="card"><input type="text" id="gq" placeholder="Buscar término…" aria-label="Buscar en el glosario"><dl id="gl">${D.glosario.map(g => `<div data-t="${esc((g.t + " " + g.d).toLowerCase())}"><dt>${esc(g.t)}</dt><dd>${esc(g.d)}</dd></div>`).join("")}</dl></div>`;
 }
 function bindRecursos() { $("#gq")?.addEventListener("input", e => { const q = e.target.value.toLowerCase(); $$("#gl > div").forEach(d => d.hidden = !d.dataset.t.includes(q)); }); }
+
+function vDNCP() {
+  const base = "recursos/dncp/";
+  const archivo = (f, titulo) => `<a class="btn sec" href="${base}${f}" download>${titulo}</a>`;
+  const figuras = [
+    ["fig_violin_montos.png", "Violines y cajas", "Cómo cambian las distribuciones entre bienes, servicios y obras."],
+    ["fig_mapa_calor_modalidad.png", "Mapa de calor", "Tasas de alerta con denominador por categoría y modalidad."],
+    ["fig_scatter_oferentes.png", "Nube de puntos", "Montos y oferentes, con las alertas destacadas."],
+    ["fig_ranking_alertas.png", "Ranking de distancias", "Casos anonimizados ordenados por el puntaje robusto."],
+    ["fig_perfiles_casos.png", "Casos frente a sus pares", "Tres contratos comparados con la distribución de su grupo."]
+  ];
+  return `<span class="tag">Taller docente y estudiantil · sin nota</span>
+  <h1>🔎 Contrataciones públicas: de cinco tablas a un tablero</h1>
+  <p class="sub">Datos abiertos de la DNCP · R + <code>data.table</code> · visualización de anomalías estadísticas</p>
+  <div class="card note"><b>Pregunta de partida:</b> ¿un monto alto sigue siendo llamativo cuando lo comparás con adjudicaciones de la misma categoría y modalidad? Construí el modelo y defendé tu respuesta con figuras.</div>
+  <h2>Modelo de datos</h2>
+  <div class="card tw"><table><thead><tr><th>Tabla oficial</th><th>Unidad</th><th>Unión</th></tr></thead><tbody>
+    <tr><td><code>records.csv</code></td><td>Proceso</td><td><code>proceso_id</code></td></tr>
+    <tr><td><code>awards.csv</code></td><td>Adjudicación</td><td><code>proceso_id + adjudicacion_id</code></td></tr>
+    <tr><td><code>awa_suppliers.csv</code></td><td>Proveedor de la adjudicación</td><td><code>proceso_id + adjudicacion_id</code></td></tr>
+    <tr><td><code>contracts.csv</code></td><td>Contrato</td><td><code>proceso_id + adjudicacion_id</code></td></tr>
+    <tr><td><code>con_imp_transactions.csv</code></td><td>Transacción del contrato</td><td><code>proceso_id + contrato_id</code></td></tr>
+  </tbody></table><p class="muted">Resumí proveedores, contratos y transacciones antes de unirlos. Así evitás multiplicar filas y montos. El resultado contiene <b>12.739 adjudicaciones</b>; 12.389 tienen pares suficientes y 58 superan el umbral didáctico.</p></div>
+  <h2>Descargas y código completo</h2>
+  <div class="card"><div class="row dncp-acciones">${archivo("descargar_datos.R", "1 · Descargar cinco CSV (.R)")}${archivo("preparar_modelo_looker.R", "2 · Construir el modelo (.R)")}${archivo("figuras_anomalias.R", "3 · Crear cinco figuras (.R)")}${archivo("modelo_dncp_looker.csv", "Modelo integrado (.csv)")}${archivo("modelo_dncp_looker.xlsx", "Modelo listo para Data Studio (.xlsx)")}
+    <a class="btn sec" href="https://www.contrataciones.gov.py/images/opendata-v3/final/ocds/2025/awa-masivo.zip" target="_blank" rel="noopener noreferrer">ZIP oficial: adjudicaciones ↗</a>
+    <a class="btn sec" href="https://www.contrataciones.gov.py/images/opendata-v3/final/ocds/2025/con-masivo.zip" target="_blank" rel="noopener noreferrer">ZIP oficial: contratos ↗</a>
+    <a class="btn sec" href="${C.repo}/blob/main/aula/recursos/dncp/README.md" target="_blank" rel="noopener noreferrer">Guía y diccionario de uniones ↗</a>
+    ${C.dncp?.tablero_url ? `<a class="btn" href="${esc(C.dncp.tablero_url)}" target="_blank" rel="noopener noreferrer">Abrir tablero en Data Studio ↗</a>` : ""}</div>
+    <p class="muted">En RStudio, ejecutá los tres scripts en orden desde una misma carpeta. Requieren <code>data.table</code> y <code>ggplot2</code>. Los ZIP oficiales permanecen en la DNCP; este aula ofrece el modelo derivado y el código reproducible.</p></div>
+  ${C.dncp?.embed_url ? `<h2>Tablero interactivo</h2><div class="card"><p>Explorá categorías y modalidades en «Panorama» y revisá los 58 casos del ejercicio en «Alertas y casos». La serie mensual muestra solo fechas de 2025.</p><iframe class="dncp-tablero" src="${esc(C.dncp.embed_url)}" title="Tablero DNCP: panorama y alertas" loading="lazy" allowfullscreen sandbox="allow-storage-access-by-user-activation allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe><p class="muted"><a href="${esc(C.dncp.tablero_url)}" target="_blank" rel="noopener noreferrer">Abrir el tablero en una pestaña nueva ↗</a></p></div>` : ""}
+  <h2>La visualización como herramienta de investigación</h2>
+  <div class="dncp-figs">${figuras.map(([f,t,d]) => `<figure class="card dncp-fig"><a href="${base}${f}" target="_blank" rel="noopener"><img src="${base}${f}" alt="${esc(t)}: ${esc(d)}" loading="lazy"></a><figcaption><b>${esc(t)}</b><br>${esc(d)}</figcaption></figure>`).join("")}</div>
+  <h2>Ensayo en equipos</h2><div class="card"><ol><li>Descarguen y unan las tablas. Verifiquen que el número de adjudicaciones no aumente tras añadir contratos y transacciones.</li><li>Elijan dos figuras y expliquen qué comparación permite cada una.</li><li>Filtren un caso con <code>alerta == "Sí"</code>, formulen dos explicaciones alternativas y digan qué documento del proceso revisarían.</li></ol><p class="muted">Una alerta estadística señala un registro para estudiar. No demuestra irregularidad. El valor de transacciones registradas no equivale automáticamente al gasto ejecutado.</p></div>
+  <p class="muted">Fuentes: <a href="https://www.contrataciones.gov.py/datos/adjudicaciones" target="_blank" rel="noopener noreferrer">Adjudicaciones DNCP</a> y <a href="https://www.contrataciones.gov.py/datos/contratos" target="_blank" rel="noopener noreferrer">Contratos DNCP</a>. Consulta: 05/12/2026. El ZIP rotulado 2025 incluye eventos con fechas anteriores y algunas fechas fuera de rango que conviene auditar antes de analizar tendencias.</p>`;
+}
 
 
 
@@ -965,6 +1012,7 @@ function vInicioInvitado() {
   return `${heroHtml(null, "")}
   <div class="card note"><b>Estás viendo el curso como invitado.</b> Podés recorrer los módulos, las presentaciones, los videos, las lecturas y los recursos. Para responder quizzes, entregar actividades, completar formularios o ver calificaciones necesitás una cuenta. <span class="row" style="margin-top:.5rem"><a class="btn sm" href="#/acceso">Ingresar</a><a class="btn sm sec" href="#/registro">Crear cuenta</a></span></div>
   ${bloqueTrabajoPractico("invitado")}
+  ${bloqueDNCP()}
   <div class="card foro-promo"><div><span class="tag">Ocho unidades · ocho debates</span><h2>💬 Foros de discusión</h2><p>Explorá los desafíos de cada unidad; ingresá con tu cuenta para publicar y responder.</p></div><a class="btn" href="#/foros">Ver los foros →</a></div>
   ${proximosHtml()}
   <h2>Módulos</h2><div class="grid">${D.sesiones.map(s => `<a class="card link" href="#/sesion/${s.n}"><span class="tag">${s.unidad} · Sesión ${s.n}</span><h3 style="margin-top:.5rem">${esc(s.titulo)}</h3><span class="muted">${esc(s.resumen)}${C.fechas?.[s.n] ? " · " + esc(C.fechas[s.n]) : ""}</span></a>`).join("")}${[[9,"R"],[10,"Python"]].map(([numero,lenguaje]) => `<a class="card link" href="#/practica/${lenguaje.toLowerCase()}"><span class="tag">Módulo ${numero} · Taller</span><h3>Prácticas guiadas de ${lenguaje}</h3><span class="muted">12 pasos desde datos hasta visualizaciones. Ingresá con tu cuenta para practicar.</span></a>`).join("")}</div>`;
@@ -1046,6 +1094,7 @@ async function render() {
       case "clases": CL_FILTRO = b || "todas"; html = await vClases(); bind = bindClases; crumb = "Clases grabadas"; break;
       case "tutor": html = vTutor(); crumb = "El tutor"; break;
       case "datos": DA_FILTRO = b || "todas"; html = vDatos(); crumb = "Datos abiertos"; break;
+      case "dncp": html = vDNCP(); crumb = "Taller DNCP"; break;
       case "calendario": await cargarAgenda(); html = b ? vEvento(decodeURIComponent(b)) : vCalendario(); crumb = "Calendario"; bind = () => bindCalendario(b ? decodeURIComponent(b) : ""); break;
       case "recursos": html = vRecursos(); crumb = "Recursos"; bind = bindRecursos; break;
       case "perfil": html = vPerfil(); crumb = "Mi perfil"; bind = bindPerfil; break;
