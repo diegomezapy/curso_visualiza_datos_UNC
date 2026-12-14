@@ -3,7 +3,7 @@
 import { crearBackend, msgError } from "./backend.js";
 import { heroHtml, afterRender, initFx } from "./fx.js";
 import { iniciarVis, cargarVis, aplicarNav, aplicarMain, botonEdicion, rutaOculta } from "./visibilidad.js";
-import { csvPlanilla, tablaRegistros, tablaQuizzes, tablaAutoevaluaciones, tablaEntregasS3 } from "./planillas.mjs";
+import { csvPlanilla, tablaRegistros, tablaQuizzes, tablaAutoevaluaciones, tablaEntregasS3, tablaDefensas } from "./planillas.mjs";
 import { xlsxPlanilla, XLSX_MIME } from "./xlsx.mjs";
 import { semanaDe, resumirParticipacion } from "./seguimiento.mjs";
 import { codigoHtml, enlazarCodigo, codigoProgreso, cancelarCodigo, limpiarCodigoSesion } from "./codigo.mjs";
@@ -110,7 +110,7 @@ function bloqueTrabajoPractico(ubicacion) {
     <div class="tp-grid">
       <div><strong>Investigá y documentá</strong><p>Elegí una pregunta y una base real. Prepará un documento de 6 a 10 páginas, el código reproducible y un tablero o reporte con hallazgos y fuentes.</p></div>
       <div><strong>Entregá en tu carpeta</strong><p>Creá una subcarpeta propia en el Drive de trabajos prácticos. Depositá allí bases, documento, código y tablero; después pegá el enlace de tu subcarpeta en la actividad de la unidad 8.</p></div>
-      <div><strong>Presentá y defendé</strong><p>El último día de clases disponés de hasta 10 minutos de exposición y 5 de preguntas. La rúbrica del trabajo asigna 18 puntos al producto y 12 a la defensa.</p></div>
+      <div><strong>Presentá y defendé</strong><p>Modalidad excepcional: video grabado de hasta 15 minutos (10 de exposición y 5 de defensa). Entrega hasta el viernes 18/12/2026 a las 23:59, hora de Paraguay. La rúbrica del trabajo asigna 18 puntos al producto y 12 a la defensa.</p></div>
     </div>
     <div class="row tp-acciones"><a class="btn" href="../docs/proyecto_integrador.html">Leer guía y criterios →</a><a class="btn sec" href="#/sesion/8">Ir a la actividad →</a><a class="btn sec" data-solo-reg target="_blank" rel="noopener noreferrer" href="${drive(C.drive.trabajo_practico)}">Abrir Drive de trabajos prácticos ↗</a></div>
     <p class="muted tp-pesos">Evaluación del curso: cuestionarios 25 %, foros 25 %, trabajo final 30 % y edición conjunta de documentos y tableros 20 %.</p>
@@ -131,6 +131,7 @@ function vInicio() {
   return `${heroHtml(progTotal(), esc((reg || "").split(" ")[0]))}
   <p class="sub">${esc(C.curso)} · ${esc(C.programa)} · ${esc(C.semestre)}</p>
   <div class="card foro-promo"><div><span class="tag">Ocho unidades · ocho debates</span><h2>💬 Foros de discusión</h2><p>En cada unidad, defendé una decisión con evidencia y poné a prueba una propuesta de otra persona.</p></div><a class="btn" href="#/foros">Explorar los foros →</a></div>
+  <section class="card note"><h2>📢 Aviso del 14/12/2026 · Defensa final grabada</h2><p>En coordinación con la Maestría y ante las dificultades de servicios básicos y conectividad, la presentación sincrónica se sustituye excepcionalmente por un video individual. Entregá hasta el <b>viernes 18/12/2026 a las 23:59 (Paraguay)</b>. Si persisten las dificultades, comunicá tu situación al docente. Se mantienen los 18 puntos del producto y los 12 de la defensa.</p><a class="btn" href="#/sesion/8">Ir a la Unidad 8 y entregar el video →</a></section>
   ${bloqueTrabajoPractico("inicio")}
   ${bloqueDNCP()}
   <div class="kpis">
@@ -155,8 +156,8 @@ function vInicio() {
 
 const ytUrl = v => v.tipo === "playlist" ? `https://www.youtube.com/playlist?list=${v.id}` : `https://www.youtube.com/watch?v=${v.id}`;
 const LEC_ICO = { pdf: "📄", libro: "📘", "artículo": "🧾", web: "🔗", datos: "🗂" };
-const RE_ENL = { rpubs: /^https:\/\/(www\.)?rpubs\.com\/.+/i, colab: /^https:\/\/(colab\.research\.google\.com|drive\.google\.com|colab\.google)\/.+/i, trabajo: /^https:\/\/(rpubs\.com|www\.rpubs\.com|drive\.google\.com|docs\.google\.com)\/.+/i, tp_carpeta: /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+(?:[?#].*)?$/i, coed: /^https:\/\/(docs\.google\.com|drive\.google\.com|lookerstudio\.google\.com)\/.+/i };
-const ENL_TXT = { rpubs: ["📊 Enlace de tu publicación en RPubs", "https://rpubs.com/tu_usuario/titulo"], colab: ["🐍 Enlace de tu Colab (compartido: cualquiera con el enlace, Lector)", "https://colab.research.google.com/drive/..."], trabajo: ["📄 Enlace a tu trabajo en RPubs o PDF en Google Drive", "https://rpubs.com/tu_usuario/titulo"], tp_carpeta: ["📁 Enlace a tu subcarpeta de trabajo final en Drive", "https://drive.google.com/drive/folders/..."], coed: ["🤝 Enlace al documento o tablero editado conjuntamente", "https://docs.google.com/..."] };
+const RE_ENL = { video: /^https:\/\/(?:drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+(?:\/[^\s]*)?|(?:www\.)?youtube\.com\/watch\?[^\s]+|youtu\.be\/[A-Za-z0-9_-]+(?:\?[^\s]*)?)$/i, rpubs: /^https:\/\/(www\.)?rpubs\.com\/.+/i, colab: /^https:\/\/(colab\.research\.google\.com|drive\.google\.com|colab\.google)\/.+/i, trabajo: /^https:\/\/(rpubs\.com|www\.rpubs\.com|drive\.google\.com|docs\.google\.com)\/.+/i, tp_carpeta: /^https:\/\/drive\.google\.com\/drive\/folders\/[A-Za-z0-9_-]+(?:[?#].*)?$/i, coed: /^https:\/\/(docs\.google\.com|drive\.google\.com|lookerstudio\.google\.com)\/.+/i };
+const ENL_TXT = { video: ["🎥 Enlace de tu video (Drive o YouTube no listado)", "https://drive.google.com/file/d/.../view"], rpubs: ["📊 Enlace de tu publicación en RPubs", "https://rpubs.com/tu_usuario/titulo"], colab: ["🐍 Enlace de tu Colab (compartido: cualquiera con el enlace, Lector)", "https://colab.research.google.com/drive/..."], trabajo: ["📄 Enlace a tu trabajo en RPubs o PDF en Google Drive", "https://rpubs.com/tu_usuario/titulo"], tp_carpeta: ["📁 Enlace a tu subcarpeta de trabajo final en Drive", "https://drive.google.com/drive/folders/..."], coed: ["🤝 Enlace al documento o tablero editado conjuntamente", "https://docs.google.com/..."] };
 function videosHtml(s) {
   if (!s.videos?.length) return "";
   const vistos = s.videos.filter(v => S.done["vid_" + v.id]).length;
@@ -174,7 +175,7 @@ function enlacesHtml(a) {
   if (!a.ent?.length) return "";
   const e = S.enlaces[a.id] || {};
   return `<div style="margin-top:.6rem"><b style="font-size:.9rem">Entrega por enlace</b>${a.ent.map(t => `<label for="enl_${a.id}_${t}" style="font-weight:400">${ENL_TXT[t][0]} ${e[t] ? "✅" : ""}</label><input type="url" id="enl_${a.id}_${t}" data-enl="${a.id}" data-t="${t}" placeholder="${ENL_TXT[t][1]}" value="${esc(e[t] || "")}">`).join("")}
-  <p class="muted" style="margin:.3rem 0 0">${a.id === "s8_inf" ? "Pegá el enlace de tu propia subcarpeta. Al guardarlo, la actividad se marca como entregada; el docente verificará los archivos y asignará la nota. No subas datos personales." : a.id === "s8_coed" ? "Compartí un documento o tablero con historial de cambios visible. El docente verificará los aportes y asignará la nota." : "Al guardar todos los enlaces requeridos, la actividad se marca como entregada en esta aula. Si compartís un PDF en Drive, concedé acceso de lectura al docente. RPubs es público: no incluyas datos personales."}</p></div>`;
+  <p class="muted" style="margin:.3rem 0 0">${a.id === "s8_pres" ? "Compartí el video con el docente (lector) o en YouTube no listado. Verificá que se pueda abrir. El enlace se guarda de manera independiente del producto final." : a.id === "s8_inf" ? "Pegá el enlace de tu propia subcarpeta. Al guardarlo, la actividad se marca como entregada; el docente verificará los archivos y asignará la nota. No subas datos personales." : a.id === "s8_coed" ? "Compartí un documento o tablero con historial de cambios visible. El docente verificará los aportes y asignará la nota." : "Al guardar todos los enlaces requeridos, la actividad se marca como entregada en esta aula. Si compartís un PDF en Drive, concedé acceso de lectura al docente. RPubs es público: no incluyas datos personales."}</p></div>`;
 }
 function rutaDatosHtml(s) {
   if (s.n !== 1) return "";
@@ -271,9 +272,10 @@ function vSesion(n) {
   <h2>✅ Actividades y entregas</h2>
   ${foroInfo(n) ? `<div class="card foro-promo"><div><span class="tag">Foro de la Unidad ${n}</span><h3>💬 ${esc(foroInfo(n).titulo)}</h3><p>${esc(foroInfo(n).situacion)}</p></div><a class="btn" href="${foroRuta(n)}">Participar en el foro →</a></div>` : ""}
   ${s.actividades.map(a => { const r = D.rubricas[a.rubrica]; const ap = autoPct(S.auto, a); return `<div class="card"><div class="act">
-    <input type="checkbox" id="chk_${a.id}" data-act="${a.id}" ${S.done[a.id] ? "checked" : ""} aria-label="Marcar como hecha">
+    <input type="checkbox" id="chk_${a.id}" data-act="${a.id}" ${a.id === "s8_pres" ? "disabled" : ""} ${(a.id === "s8_pres" ? S.enlaces.s8_pres?.video : S.done[a.id]) ? "checked" : ""} aria-label="Marcar como hecha">
     <div style="flex:1"><label for="chk_${a.id}" style="margin:0;font-weight:600">${esc(a.titulo)}</label>
     <div class="row" style="margin-top:.3rem">${a.pts ? `<span class="tag">${a.pts} pts</span>` : '<span class="tag warn">Hito sin nota</span>'}${a.rubrica ? `<span class="tag">Rúbrica ${a.rubrica}</span>` : ""}${(S.oficial[a.id] ?? "") !== "" ? `<span class="tag ok">Nota oficial: ${fmt(+S.oficial[a.id])}/${a.pts}</span>` : ""}</div>
+    ${a.id === "s8_pres" ? `<div class="note"><b>Plazo: viernes 18/12/2026, 23:59 (Paraguay). Video individual, máximo 15 minutos.</b><p>Exponé en hasta 10 minutos la pregunta, objetivos, fuentes, preparación de datos, funcionamiento del tablero, resultados y limitaciones. Reservá hasta 5 minutos para responder:</p><ol><li>¿Cómo calculaste un indicador principal?</li><li>¿Por qué elegiste esos gráficos?</li><li>¿Qué cambia al aplicar diferentes filtros? Demostralo.</li><li>¿Qué limitaciones tienen los datos y qué conclusiones no pueden sostenerse?</li></ol><p>Grabá la pantalla con explicación oral. No se evalúa la producción audiovisual. Conservá la entrega original de bases, informe, código y tablero. Si no podés entregar por problemas de conectividad, avisá al docente.</p></div>` : ""}
     ${a.accion ? `<p style="margin:.6rem 0 0"><a class="btn" target="_blank" rel="noopener" href="${esc(a.accion.u)}">${esc(a.accion.t)} →</a></p>` : ""}
     ${a.entrega ? `<details style="margin-top:.6rem"><summary>Cómo entregar</summary><div style="padding:.4rem 0">
       <p style="margin:.3rem 0">Si entregás un archivo, nombralo: <code>${esc(entregaNombre(a.id))}.ext</code></p>
@@ -655,7 +657,7 @@ const timers = {};
 function chipsEnlaces(enl) {
   const items = Object.entries(enl || {}).flatMap(([id, o]) => Object.entries(o || {}).map(([t, u]) => ({ id, t, u }))).filter(x => /^https:\/\//.test(x.u));
   if (!items.length) return "";
-  return `<div class="chips">${items.map(x => `<a target="_blank" rel="noopener noreferrer" href="${esc(x.u)}" title="${esc(x.u)}">S${actById(x.id)?.n ?? "?"}${x.id.includes("mp") ? " MP" + x.id.match(/mp(\d)/)[1] : ""} ${x.t === "rpubs" ? "📊" : x.t === "trabajo" ? "📄" : x.t === "tp_carpeta" ? "📁" : x.t === "coed" ? "🤝" : "🐍"}</a>`).join("")}</div>`;
+  return `<div class="chips">${items.map(x => `<a target="_blank" rel="noopener noreferrer" href="${esc(x.u)}" title="${esc(x.u)}">S${actById(x.id)?.n ?? "?"}${x.id.includes("mp") ? " MP" + x.id.match(/mp(\d)/)[1] : ""} ${x.t === "rpubs" ? "📊" : x.t === "trabajo" ? "📄" : x.t === "tp_carpeta" ? "📁" : x.t === "coed" ? "🤝" : x.t === "video" ? "🎥 Defensa" : "🐍"}</a>`).join("")}</div>`;
 }
 function filaDoc(a) {
   const c = calcular(a.progreso.quiz, a.oficial), pg = progTotal({ done: a.progreso.done || {}, quiz: a.progreso.quiz || {} }), p = a.perfil;
@@ -718,6 +720,8 @@ async function vDocente() {
     <button type="button" class="btn sec" id="xlsxAuto" ${hayAuto ? "" : "disabled"}>⬇ Autoevaluaciones Excel</button>
     <button type="button" class="btn" id="csvS3" ${ALUMNOS.length ? "" : "disabled"}>⬇ Entregas S3 CSV</button>
     <button type="button" class="btn sec" id="xlsxS3" ${ALUMNOS.length ? "" : "disabled"}>⬇ Entregas S3 Excel</button>
+    <button type="button" class="btn" id="csvDefensa" ${ALUMNOS.length ? "" : "disabled"}>⬇ Defensas CSV</button>
+    <button type="button" class="btn sec" id="xlsxDefensa" ${ALUMNOS.length ? "" : "disabled"}>⬇ Defensas Excel</button>
     <button type="button" class="btn" id="csv" ${ALUMNOS.length ? "" : "disabled"}>⬇ Calificaciones CSV</button>
     <button type="button" class="btn sec" id="xlsxNotas" ${ALUMNOS.length ? "" : "disabled"}>⬇ Calificaciones Excel</button></div>
     <p class="muted" style="margin-bottom:0">Los quizzes de práctica nuevos incluyen cada respuesta. Los intentos anteriores conservan solo fecha y puntaje. Las evaluaciones formales y sus respuestas se administran en Moodle.</p>
@@ -765,6 +769,7 @@ function bindDocente() {
   exportar("#csvRespuestas", "#xlsxRespuestas", "respuestas_quizzes", () => tablaQuizzes(ALUMNOS, INTENTOS));
   exportar("#csvAuto", "#xlsxAuto", "autoevaluaciones", () => tablaAutoevaluaciones(ALUMNOS, ACTS, D.rubricas));
   exportar("#csvS3", "#xlsxS3", "entregas_s3", () => tablaEntregasS3(ALUMNOS));
+  exportar("#csvDefensa", "#xlsxDefensa", "defensas_finales", () => tablaDefensas(ALUMNOS));
   $("#segGuardar")?.addEventListener("click", async () => {
     const b = $("#segGuardar"), fechaFin = $("#segFin").value;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaFin)) return aviso("Indicá una fecha final válida.", "bad");
@@ -1128,9 +1133,10 @@ function bindSesion() {
   $$("[data-enl]").forEach(inp => inp.addEventListener("change", () => {
     const id = inp.dataset.enl, t = inp.dataset.t, v = inp.value.trim(), a = actById(id);
     S.enlaces[id] = S.enlaces[id] || {};
-    if (v && !RE_ENL[t].test(v)) { aviso(t === "rpubs" ? "El enlace debe ser de rpubs.com (https://rpubs.com/...)." : t === "trabajo" ? "Usá un enlace HTTPS de RPubs o Google Drive/Docs." : t === "tp_carpeta" ? "Pegá el enlace HTTPS de tu subcarpeta de Google Drive." : t === "coed" ? "Pegá un enlace HTTPS de Google Docs, Drive o Looker Studio." : "El enlace debe ser de Google Colab o Drive (https://colab.research.google.com/...).", "bad"); return; }
+    if (v && !RE_ENL[t].test(v)) { aviso(t === "video" ? "Usá un enlace directo HTTPS de Google Drive o YouTube." : t === "rpubs" ? "El enlace debe ser de rpubs.com (https://rpubs.com/...)." : t === "trabajo" ? "Usá un enlace HTTPS de RPubs o Google Drive/Docs." : t === "tp_carpeta" ? "Pegá el enlace HTTPS de tu subcarpeta de Google Drive." : t === "coed" ? "Pegá un enlace HTTPS de Google Docs, Drive o Looker Studio." : "El enlace debe ser de Google Colab o Drive (https://colab.research.google.com/...).", "bad"); return; }
     if (t === "tp_carpeta" && v.match(/\/folders\/([A-Za-z0-9_-]+)/)?.[1] === C.drive.trabajo_practico) { aviso("Ese enlace abre la carpeta general. Creá tu propia subcarpeta y pegá su enlace.", "bad"); return; }
     if (v) S.enlaces[id][t] = v; else delete S.enlaces[id][t];
+    if (id === "s8_pres" && t === "video") { if (v) S.enlaces[id].fecha = new Date().toISOString(); else delete S.enlaces[id].fecha; }
     const completo = a.ent.every(x => S.enlaces[id][x]);
     if (completo) S.done[id] = true; else if (!v) delete S.done[id];
     persist(); aviso(v ? (completo ? "Entrega registrada ✔" : "Enlace guardado ✔") : "Enlace quitado"); render();

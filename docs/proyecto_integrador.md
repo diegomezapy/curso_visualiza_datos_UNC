@@ -43,7 +43,10 @@ Cada tabla y figura debe indicar fuente, fecha, unidades y definición de la mé
 
 El espacio de Drive está compartido para permitir la creación de carpetas. Por ello **no incluyas datos personales, credenciales ni bases restringidas**, y mantené una copia de respaldo. La fecha y hora exactas de cierre de la carpeta deben ser comunicadas por el docente; esta guía no fija una penalización por atraso.
 
-## 5. Presentar y defender el último día de clases
+## 5. Presentar y defender: modalidad excepcional del 14/12/2026
+
+La defensa sincrónica se sustituye por un video individual de hasta 15 minutos (10 de exposición y 5 de respuestas a las preguntas indicadas abajo). Entregá el enlace directo de Drive, compartido con el docente, o YouTube no listado en la actividad de defensa de la Unidad 8, hasta el viernes 18 de diciembre de 2026 a las 23:59, hora de Paraguay. No se modifica la rúbrica ni la entrega del producto. Si persisten dificultades de conectividad, comunicá tu situación al docente.
+
 
 Cada estudiante dispone de **hasta 10 minutos para exponer** y **hasta 5 minutos para responder preguntas**, sin superar **15 minutos**. Mostrá la pregunta, la procedencia de la base, dos o tres hallazgos principales, una demostración breve del tablero y una limitación relevante. Tené abierta tu carpeta antes de comenzar.
 

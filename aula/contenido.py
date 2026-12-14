@@ -201,7 +201,7 @@ SESIONES = [
                dict(id="s8_foros", titulo="Participación fundamentada en los foros de las ocho unidades (25 pts)", pts=25, rubrica="FOROS", entrega=False),
                dict(id="s8_coed", titulo="Edición conjunta de documentos y tableros (20 pts)", pts=20, rubrica="COED", entrega=False, ent=["coed"]),
                dict(id="s8_inf", titulo="Trabajo final: bases, investigación y tablero (18 pts)", pts=18, rubrica="INT_INF", entrega=True, ent=["tp_carpeta"]),
-               dict(id="s8_pres", titulo="Trabajo final: presentación y defensa (12 pts, máximo 15 minutos)", pts=12, rubrica="INT_PRE", entrega=False)],
+               dict(id="s8_pres", titulo="Trabajo final: presentación y defensa grabada (12 pts, máximo 15 minutos)", pts=12, rubrica="INT_PRE", entrega=False, ent=["video"])],
   extra=["Ensayar la presentación de 10 min"]),
 ]
 

@@ -32,7 +32,7 @@ La mera cantidad de mensajes no sustituye la calidad de la argumentación. Consu
 
 ## Trabajo práctico final: 30 puntos
 
-Cada estudiante crea su subcarpeta en la [carpeta de trabajos prácticos](https://drive.google.com/drive/folders/1spQXcXcYkMJY1RnCgnUsYdZ-l0DSAUt5?usp=sharing), deposita allí bases, documento y producto visual, y guarda el enlace de su subcarpeta en la actividad de la unidad 8. El último día de clases dispone de **10 minutos de exposición y 5 de preguntas, 15 minutos como máximo**. La [guía completa y la rúbrica](proyecto_integrador.md) detallan requisitos y los 18 puntos del producto más 12 de la defensa.
+Cada estudiante crea su subcarpeta en la [carpeta de trabajos prácticos](https://drive.google.com/drive/folders/1spQXcXcYkMJY1RnCgnUsYdZ-l0DSAUt5?usp=sharing), deposita allí bases, documento y producto visual, y guarda el enlace de su subcarpeta en la actividad de la unidad 8. Excepcionalmente, se entrega un video individual de **10 minutos de exposición y 5 de respuestas, 15 minutos como máximo**, hasta el viernes 18/12/2026 a las 23:59 (Paraguay), en la actividad de defensa de la Unidad 8. La [guía completa y la rúbrica](proyecto_integrador.md) detallan requisitos y los 18 puntos del producto más 12 de la defensa.
 
 ## Edición conjunta: 20 puntos
 

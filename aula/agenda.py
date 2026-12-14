@@ -47,6 +47,7 @@ def eventos():
                    "todo_el_dia": True, "descripcion": f"El foro de la Unidad {n} está abierto en el aula Git, sin fecha de cierre fijada.",
                    "enlace": f"https://diegomezapy.github.io/curso_visualiza_datos_UNC/aula/index.html#/foro/{n}",
                    "accion": "Participar en el foro", "asistencia": False, "mini": False})
+    ev.append({"id": "cierre-defensa-video", "tipo": "entrega", "titulo": "Cierre de entrega de la defensa grabada", "sesion": 8, "fecha": "2026-12-18", "inicio": "23:59", "fin": "23:59", "inicio_iso": "2026-12-18T23:59:00-03:00", "fin_iso": "2026-12-18T23:59:59-03:00", "descripcion": "Fecha límite de entrega del video individual (12 puntos). Si persisten dificultades de conectividad, comunicá tu situación al docente.", "enlace": "https://diegomezapy.github.io/curso_visualiza_datos_UNC/aula/index.html#/sesion/8", "accion": "Entregar video", "asistencia": False, "mini": False})
     return sorted(ev, key=lambda e: e["inicio_iso"])
 
 def fechas():

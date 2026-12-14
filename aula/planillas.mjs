@@ -63,3 +63,10 @@ export function tablaEntregasS3(alumnos) {
   });
   return { encabezados, filas };
 }
+
+
+export function tablaDefensas(alumnos) {
+  const encabezados = ["uid", "apellidos", "nombres", "email", "enlace_video", "fecha_registro_dispositivo", "estado", "nota_12"];
+  const filas = alumnos.map(a => { const e = a.progreso?.enlaces?.s8_pres || {}; return [a.uid, a.perfil.apellidos, a.perfil.nombres, a.perfil.email, e.video || "", e.video ? e.fecha || "" : "", e.video ? "Entregado" : "Pendiente", a.oficial?.s8_pres ?? ""]; });
+  return { encabezados, filas };
+}
