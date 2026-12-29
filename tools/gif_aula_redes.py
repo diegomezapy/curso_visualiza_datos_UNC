@@ -186,20 +186,21 @@ def esc3(i, n):
 
 
 SLIDES = [
-    ("unidad5_looker", 5, "Looker Studio · Censo Agropecuario 2022"),
-    ("unidad5_tablero_shiny", 7, "Shiny en RStudio · tablero dinámico"),
-    ("unidad5_dashboards", 12, "Plotly + Python · datos de aduanas"),
+    ("unidad5_looker", 9, "Looker Studio · ranking por departamento"),
+    ("unidad5_dashboards", 5, "Diseño de tableros · jerarquía visual"),
+    ("unidad5_dashboards", 9, "Plotly + Python · treemap de origen"),
 ]
 
 
 def esc4(i, n):
     img = fondo()
     texto(img, (W // 2, 100), "Presentaciones y tableros", fuente("ExtraBold", 66), BLANCO, "ma", ap(i, 0, 5))
-    texto(img, (W // 2, 185), "con datos reales de Paraguay", fuente("Medium", 40), MUTED, "ma", ap(i, 3, 5))
+    texto(img, (W // 2, 185), "con datos abiertos reales de Paraguay", fuente("Medium", 40), MUTED, "ma", ap(i, 3, 5))
     seg = 14
     k = min(len(SLIDES) - 1, i // seg)
     carpeta, num, rotulo = SLIDES[k]
     im = Image.open(MEDIA / carpeta / "diapositivas" / f"{num:02d}.webp").convert("RGB")
+    im = im.crop((0, 0, im.width, 778))  # sin el pie con la fuente (nombra instituciones)
     im = im.resize((940, int(940 * im.height / im.width)), Image.LANCZOS)
     v = Image.new("RGBA", (960, im.height + 20), (0, 0, 0, 0))
     ImageDraw.Draw(v).rounded_rectangle((0, 0, 959, im.height + 19), 18, fill=(226, 232, 240, 255))
@@ -244,7 +245,7 @@ def esc5(i, n):
         ImageDraw.Draw(img).rectangle((95 + 12, 268 + 36 * 6 + 4, 95 + 30, 268 + 36 * 6 + 30), fill=(255, 255, 255))
     if i > 20:
         q = ap(i, 20, 6)
-        im = Image.open(MEDIA / "unidad5_dashboards" / "diapositivas" / "12.webp").convert("RGB").crop((700, 130, 1440, 590))
+        im = Image.open(MEDIA / "unidad5_looker" / "diapositivas" / "09.webp").convert("RGB").crop((700, 130, 1430, 590))
         im = im.resize((560, int(560 * im.height / im.width)), Image.LANCZOS)
         v = Image.new("RGBA", (580, im.height + 20), (0, 0, 0, 0))
         ImageDraw.Draw(v).rounded_rectangle((0, 0, 579, im.height + 19), 18, fill=(226, 232, 240, 255))
@@ -342,8 +343,8 @@ def esc8(i, n):
     q = ap(i, 20, 6)
     rrect(img, (90, 690, 990, 900), 26, (22, 72, 112), q)
     texto(img, (W // 2, 735), "Aula virtual · Visualización de Datos", fuente("Bold", 38), BLANCO, "ma", q)
-    texto(img, (W // 2, 790), "Maestría en Ingeniería y Ciencia de Datos · FACET–UNC", fuente("Medium", 27), MUTED, "ma", q)
-    texto(img, (W // 2, 850), "github.com/diegomezapy/curso_visualiza_datos_UNC", fuente("SemiBold", 28), TEAL, "ma", q)
+    texto(img, (W // 2, 790), "Código abierto · publicado en GitHub Pages", fuente("Medium", 27), MUTED, "ma", q)
+    texto(img, (W // 2, 850), "Hecho con IA y herramientas gratuitas", fuente("SemiBold", 28), TEAL, "ma", q)
     q = ap(i, 28, 6)
     texto(img, (W // 2, 960), "#EducaciónAbierta  #IA  #OpenSource  #DataViz", fuente("Medium", 29), MUTED, "ma", q)
     puntos(img, 7)

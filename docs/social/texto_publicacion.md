@@ -5,17 +5,15 @@
 Hace unos años, armar un aula virtual completa pedía licencias, servidores y un equipo.
 Hoy lo hice yo solo, con IA y herramientas gratuitas.
 
-Aula virtual de *Visualización de Datos* (Maestría en Ingeniería y Ciencia de Datos, FACET–UNC):
+Aula virtual de *Visualización de Datos*:
 - Sitio propio en GitHub Pages, de código abierto.
 - 8 módulos, 8 foros y quizzes con puntaje automático.
-- Presentaciones, tableros en Shiny y Looker Studio, con datos reales de Paraguay (aduanas y Censo Agropecuario 2022).
+- Presentaciones, tableros en Shiny y Looker Studio, con datos abiertos reales de Paraguay.
 - Python y R en el mismo curso.
 - Firebase, Apps Script y Drive para cuentas, entregas, asistencia y resúmenes semanales por correo.
 
 Infraestructura de costo cero, con los planes gratuitos de cada servicio.
 La barrera ya no es el presupuesto. Es la idea.
-
-Repositorio: https://github.com/diegomezapy/curso_visualiza_datos_UNC
 
 #EducaciónAbierta #IA #OpenSource #DataViz #Paraguay
 
