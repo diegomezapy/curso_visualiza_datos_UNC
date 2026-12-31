@@ -104,7 +104,19 @@ h = re.sub(r'<div class="side-foot">.*?</div>', "", h, flags=re.S)
 idx.write_text(h, encoding="utf-8")
 
 # ---------------------------------------------------------------- imágenes de las diapositivas
-FUENTE = "/usr/share/fonts/opentype/inter/Inter-SemiBold.otf"
+FUENTES = ["/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
+
+
+def fuente(tam):
+    """Primera tipografía disponible; en el runner de GitHub no está Inter, así que cae en DejaVu o en la que trae Pillow."""
+    for ruta in FUENTES:
+        try:
+            return ImageFont.truetype(ruta, tam)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=tam)
+
+
 for deck in ("unidad1", "unidad2_eleccion", "unidad2_ggplot", "unidad5_dashboards", "unidad5_tablero_shiny", "unidad5_looker"):
     f = DST / "media" / deck / "diapositivas" / "01.webp"
     im = Image.open(f).convert("RGB")
@@ -120,14 +132,14 @@ for deck in ("unidad1", "unidad2_eleccion", "unidad2_ggplot", "unidad5_dashboard
         tam = 19
         d.rectangle((x0, y0, x1, y1), fill=im.getpixel((x1 + 40, (y0 + y1) // 2)))
         tx, ty = 78, 146
-    d.text((tx, ty), BANNER, font=ImageFont.truetype(FUENTE, tam), fill=(8, 118, 164))
+    d.text((tx, ty), BANNER, font=fuente(tam), fill=(8, 118, 164))
     im.save(f, "WEBP", quality=92)
 
 for f in sorted((DST / "media" / "unidad7_earth_engine" / "diapositivas").glob("*.webp")):
     im = Image.open(f).convert("RGB")
     d = ImageDraw.Draw(im)
     d.rectangle((60, 15, 1000, 100), fill=(255, 255, 255))
-    d.text((78, 44), "Curso abierto · Visualización de Datos", font=ImageFont.truetype(FUENTE, 30), fill=(40, 48, 58))
+    d.text((78, 44), "Curso abierto · Visualización de Datos", font=fuente(30), fill=(40, 48, 58))
     im.save(f, "WEBP", quality=92)
 
 # ---------------------------------------------------------------- verificación
