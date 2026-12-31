@@ -4,7 +4,8 @@
   con quizzes y práctica de código que viven solo en su navegador.
 - Sin nombres de instituciones en las páginas, las diapositivas ni los textos; sin Drive, Moodle, foros,
   calendario, calificaciones ni descargas de las presentaciones originales.
-- Se conservan las fuentes de datos (atribución) y los enlaces a Colab y al repositorio (cuya URL lleva el nombre del repositorio).
+- Sin instituciones ni personas reales: fuentes de datos, prensa y autores citados se reemplazan por nombres genéricos;
+  sin enlaces al repositorio original ni a sitios institucionales.
 
 Uso: python tools/build_aula_abierta.py   (después de tools/build_aula.py)
 Termina con error si queda texto institucional visible en la copia.
@@ -15,7 +16,8 @@ import shutil
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from neutral_abierta import AUTORES, BANNER, PROHIBIDO, TITULO, URL_PROHIBIDA, neutro, neutro_json, neutro_propio  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parents[1]
 SRC = RAIZ / "site" / "aula"
@@ -25,37 +27,30 @@ if not SRC.exists():
 if DST.exists():
     shutil.rmtree(DST)
 shutil.copytree(SRC, DST)
-
-TITULO = "Curso abierto"
-BANNER = "CURSO ABIERTO · VISUALIZACIÓN DE DATOS"
-
-# ---------------------------------------------------------------- texto
-REGLAS = [
-    (r"Aula virtual · Visualización de Datos UNC", "Aula abierta · Visualización de Datos"),
-    (r"MICD\s*·\s*FACET\s*[–-]\s*UNC", TITULO),
-    (r"Maestría en Ingeniería y Ciencia de Datos\s*·\s*FACET\s*[–-]\s*UNC", TITULO),
-    (r"MAESTRÍA EN INGENIERÍA Y CIENCIA DE DATOS\s*·\s*FACET\s*[–-]\s*UNC", BANNER),
-    (r"MAESTRÍA EN INGENIERÍA Y CIENCIA DE DATOS", BANNER),
-    (r"Facultad de Ciencias Exactas y Tecnológicas\s*·\s*Maestría en Ingeniería y Ciencia de Datos", "Práctica guiada"),
-    (r"Universidad Nacional de Concepción", TITULO + " de Visualización de Datos"),
-    (r"\(FACET-UNC\)", ""),
-    (r"FACET\s*[–-]\s*UNC", ""),
-    (r"\bMICD\b", "el curso"),
-    (r" · Maestría en Periodismo y Comunicación Digital", ""),
-]
+NO_DISPONIBLE = "../no-disponible"  # el saneador de aula.js quita los enlaces que apuntan fuera de la copia
 
 
-def neutral(t: str) -> str:
-    for pat, rep in REGLAS:
-        t = re.sub(pat, rep, t)
-    return t
-
-
-def reescribir(ruta: Path):
+def reescribir(ruta: Path, f=neutro):
     t = ruta.read_text(encoding="utf-8")
-    n = neutral(t)
+    n = f(t)
     if n != t:
         ruta.write_text(n, encoding="utf-8")
+
+
+def depurar(o):
+    """Quita referencias a autores y reemplaza enlaces a instituciones o al repositorio original."""
+    if isinstance(o, str):
+        return NO_DISPONIBLE if URL_PROHIBIDA.search(o) and re.match(r"https?://|\.\./", o) else o
+    if isinstance(o, list):
+        res = []
+        for x in o:
+            if isinstance(x, dict) and "t" in x and ("u" in x or "id" in x) and AUTORES.search(str(x.get("t", "")) + " " + str(x.get("nota", ""))):
+                continue
+            res.append(depurar(x))
+        return res
+    if isinstance(o, dict):
+        return {k: depurar(v) for k, v in o.items()}
+    return o
 
 
 # ---------------------------------------------------------------- datos (data.js)
@@ -86,7 +81,14 @@ for s in datos["sesiones"]:
     for m in s.get("media") or []:
         m["pdf"] = m["base"].rsplit("/", 1)[0] + "/presentacion.pdf"
         m["pptx"] = m["base"].rsplit("/", 1)[0] + "/presentacion.pptx"
+datos = neutro_json(depurar(datos))
+datos["config"]["raw"] = "."  # los datasets sintéticos se descargan de la propia copia (carpeta datos/)
 ruta_data.write_text("window.CURSO=" + json.dumps(datos, ensure_ascii=False) + ";", encoding="utf-8")
+
+# ---------------------------------------------------------------- datasets sintéticos de descarga directa
+(DST / "datos").mkdir(exist_ok=True)
+for archivo, _ in datos["datasets"]:
+    shutil.copy(RAIZ / "datos" / archivo, DST / "datos" / archivo)
 
 # ---------------------------------------------------------------- archivos y carpetas que no van
 shutil.rmtree(DST / "recursos" / "dncp", ignore_errors=True)
@@ -94,68 +96,46 @@ for p in list(DST.rglob("*.pdf")) + list(DST.rglob("*.pptx")):
     p.unlink()
 
 # ---------------------------------------------------------------- reescritura de texto
-for patron in ("data.js", "index.html", "aula.js", "practicas/*.js", "tareas/*.html", "media/*/slides.json"):
+ENLACE_INST = re.compile(r'<a\b[^>]*href="[^"]*(?:\.gov\.py|\.edu\.py|worldbank|diegomezapy|curso_visualiza_datos)[^"]*"[^>]*>(.*?)</a>', re.S | re.I)
+for patron in ("index.html", "practicas/*.js", "tareas/*.html", "media/*/slides.json"):
     for f in DST.glob(patron):
         reescribir(f)
+for f in DST.glob("tareas/*.html"):
+    reescribir(f, lambda t: ENLACE_INST.sub(r"\1", t))
+reescribir(DST / "aula.js", neutro_propio)  # código: solo la institución del curso
+reescribir(DST / "aula.js", lambda t: t.replace('u.hostname === "diegomezapy.github.io" && u.pathname === "/curso_visualiza_datos_UNC/aula/index.html"', 'false')
+           .replace("Visualizacion de Datos UNC", "Visualizacion de Datos")
+           .replace("cd curso_visualiza_datos_UNC", "cd aula-visualizacion-datos")
+           .replace("con acceso institucional FACET para", "para"))
 
 idx = DST / "index.html"
 h = idx.read_text(encoding="utf-8")
 h = re.sub(r'<div class="side-foot">.*?</div>', "", h, flags=re.S)
 idx.write_text(h, encoding="utf-8")
 
-# ---------------------------------------------------------------- imágenes de las diapositivas
-FUENTES = ["/usr/share/fonts/opentype/inter/Inter-SemiBold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"]
-
-
-def fuente(tam):
-    """Primera tipografía disponible; en el runner de GitHub no está Inter, así que cae en DejaVu o en la que trae Pillow."""
-    for ruta in FUENTES:
-        try:
-            return ImageFont.truetype(ruta, tam)
-        except OSError:
-            continue
-    return ImageFont.load_default(size=tam)
-
-
-for deck in ("unidad1", "unidad2_eleccion", "unidad2_ggplot", "unidad5_dashboards", "unidad5_tablero_shiny", "unidad5_looker"):
-    f = DST / "media" / deck / "diapositivas" / "01.webp"
-    im = Image.open(f).convert("RGB")
-    w, hh = im.size
-    d = ImageDraw.Draw(im)
-    if deck == "unidad1":
-        x0, y0, x1, y1 = 112, 152, 640, 182
-        tam = 20
-        d.rectangle((x0, y0, x1, y1), fill=im.getpixel((x1 + 40, (y0 + y1) // 2)))
-        tx, ty = 121, 156
-    else:
-        x0, y0, x1, y1 = 70, 142, 640, 172
-        tam = 19
-        d.rectangle((x0, y0, x1, y1), fill=im.getpixel((x1 + 40, (y0 + y1) // 2)))
-        tx, ty = 78, 146
-    d.text((tx, ty), BANNER, font=fuente(tam), fill=(8, 118, 164))
-    im.save(f, "WEBP", quality=92)
-
-for f in sorted((DST / "media" / "unidad7_earth_engine" / "diapositivas").glob("*.webp")):
-    im = Image.open(f).convert("RGB")
-    d = ImageDraw.Draw(im)
-    d.rectangle((60, 15, 1000, 100), fill=(255, 255, 255))
-    d.text((78, 44), "Curso abierto · Visualización de Datos", font=fuente(30), fill=(40, 48, 58))
-    im.save(f, "WEBP", quality=92)
+# ---------------------------------------------------------------- diapositivas neutralizadas (aula/media_abierta, ver tools/slides_abiertas.py)
+ORIGEN = RAIZ / "aula" / "media_abierta"
+for carpeta in sorted(ORIGEN.glob("*")):
+    destino = DST / "media" / carpeta.name / "diapositivas"
+    if not destino.exists():
+        sys.exit(f"Falta {destino}: las diapositivas neutralizadas no coinciden con el aula")
+    shutil.rmtree(destino)
+    shutil.copytree(carpeta / "diapositivas", destino)
 
 # ---------------------------------------------------------------- verificación
-PROHIBIDO = re.compile(r"\bFACET\b(?![a-záéíóúñ_])|Universidad|Facultad|Maestr[ií]a|MAESTR[ÍI]A|\bMICD\b|Moodle|Diego Meza|facet-unc|\bUNC\b", re.S)
 CLAVES_NEUTRAS = re.compile(r"moodle_curso|clases_moodle")  # nombres de campos, no texto visible
-URL_REPO = re.compile(r"https?://[^\s\"'<>)]*curso_visualiza_datos_UNC[^\s\"'<>)]*")
 hallazgos = []
 for f in DST.rglob("*"):
-    if not f.is_file() or f.suffix.lower() not in {".js", ".mjs", ".html", ".json", ".md", ".css", ".csv", ".txt"}:
+    if not f.is_file() or f.suffix.lower() not in {".js", ".mjs", ".html", ".json", ".md", ".css", ".csv", ".txt", ".py", ".r", ".rmd"}:
         continue
     if f.name == "aula.js":
         continue  # el código incluye vistas inalcanzables en esta copia; se comprueba el texto que se muestra (ver pruebas de navegador)
-    t = CLAVES_NEUTRAS.sub("", URL_REPO.sub("", f.read_text(encoding="utf-8", errors="ignore")))
+    t = CLAVES_NEUTRAS.sub("", f.read_text(encoding="utf-8", errors="ignore"))
     for m in PROHIBIDO.finditer(t):
         a = max(0, m.start() - 50)
         hallazgos.append(f"{f.relative_to(DST)}: …{t[a:m.end() + 50]!r}")
+for m in re.finditer(r"diegomezapy|facet-unc|curso_visualiza|\bUNC\b|MICD|FACET", (DST / "aula.js").read_text(encoding="utf-8")):
+    hallazgos.append(f"aula.js: …{m.group(0)!r}")
 print("aula abierta generada en", DST)
 if hallazgos:
     print(f"ATENCIÓN: {len(hallazgos)} hallazgo(s) de texto institucional:")

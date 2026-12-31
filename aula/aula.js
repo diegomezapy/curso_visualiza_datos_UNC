@@ -19,8 +19,8 @@ const empty = () => ({ perfil: {}, done: {}, quiz: {}, auto: {}, oficial: {}, en
 let S = empty(), USER = null, PERFIL = null, ES_DOC = false, ocupado = false, B;
 /* Versión abierta (build público): sin cuentas reales ni servidor; un visitante local con quizzes y práctica que viven solo en el navegador. */
 const PUB = !!C.publica;
-const PUB_BLOQ = ["foros", "foro", "perfil", "notas", "clases", "docente", "acceso", "registro", "dncp", "calendario", "tutor"];
-const PUB_NAV = ["/foros", "/foro/prensa", "/calendario", "/clases", "/dncp", "/perfil", "/notas", "/docente", "/acceso", "/registro", "/tutor"];
+const PUB_BLOQ = ["foros", "foro", "perfil", "notas", "clases", "docente", "acceso", "registro", "dncp", "calendario", "tutor", "datos"];
+const PUB_NAV = ["/foros", "/foro/prensa", "/calendario", "/clases", "/dncp", "/perfil", "/notas", "/docente", "/acceso", "/registro", "/tutor", "/datos"];
 const KINV = "cvd_invitado", RUTAS_INV = ["", "sesion", "recursos", "calendario", "tutor", "datos", "dncp", "foro", "foros"];
 let INV = false; try { INV = sessionStorage.getItem(KINV) === "1"; } catch {}
 const setInv = v => { INV = !!v; try { v ? sessionStorage.setItem(KINV, "1") : sessionStorage.removeItem(KINV); } catch {} };
@@ -182,7 +182,7 @@ function enlacesHtml(a) {
   <p class="muted" style="margin:.3rem 0 0">${a.id === "s8_pres" ? "Compartí el video con el docente (lector) o en YouTube no listado. Verificá que se pueda abrir. El enlace se guarda de manera independiente del producto final." : a.id === "s8_inf" ? "Pegá el enlace de tu propia subcarpeta. Al guardarlo, la actividad se marca como entregada; el docente verificará los archivos y asignará la nota. No subas datos personales." : a.id === "s8_coed" ? "Compartí un documento o tablero con historial de cambios visible. El docente verificará los aportes y asignará la nota." : "Al guardar todos los enlaces requeridos, la actividad se marca como entregada en esta aula. Si compartís un PDF en Drive, concedé acceso de lectura al docente. RPubs es público: no incluyas datos personales."}</p></div>`;
 }
 function rutaDatosHtml(s) {
-  if (s.n !== 1) return "";
+  if (s.n !== 1 || PUB) return "";
   const dg = C.diagnostico || {}, tablero = dg.tablero_url || "../diagnostico/tablero.html", looker = dg.looker_url || "", embed = dg.looker_embed || "";
   const colab = (s.recursos.find(r => r.k === "colab" && /lab00/.test(r.u)) || {}).u, rmd = (s.recursos.find(r => r.k === "rmd" && /00_diagnostico/.test(r.u)) || {}).u;
   const via = (ico, t, d, a) => `<div class="card" style="margin:0"><div style="font-size:1.6rem">${ico}</div><h3>${t}</h3><p class="muted" style="margin:.2rem 0 .6rem">${d}</p>${a}</div>`;
@@ -459,7 +459,7 @@ function vRecursos() {
   <h2>📄 Fichas y hojas de referencia (PDF)</h2><div class="card"><ul class="res">
    ${D.materiales.map(([f, t]) => `<li><span class="ico">📄</span><a target="_blank" href="../materiales/pdf/${f}.pdf">${esc(t)}</a></li>`).join("")}
    ${D.sesiones.map(s => `<li><span class="ico">${s.n}</span><a target="_blank" href="../materiales/pdf/${["ficha_01_percepcion", "ficha_02_eleccion", "ficha_03_color_etica", "ficha_04_kpis_storytelling", "ficha_05_dashboards", "ficha_06_reporting", "ficha_07_complejas", "ficha_08_redes"][s.n - 1]}.pdf">Ficha de estudio · Sesión ${s.n}: ${esc(s.corto)}</a></li>`).join("")}</ul></div>
-  <h2>🗃 Datasets (descarga directa)</h2><div class="card tw"><table><tbody>${D.datasets.map(([f, d]) => `<tr><td><a href="${C.raw}/datos/${f}" download>${f}</a></td><td class="muted">${esc(d)}</td></tr>`).join("")}</tbody></table><p class="muted">Sintéticos y reproducibles (<code>datos/generar_datos.py</code>). Para mini-proyectos e integrador usá datos reales (datos.gov.py, INE, BCP, Our World in Data).</p></div>
+  <h2>🗃 Datasets (descarga directa)</h2><div class="card tw"><table><tbody>${D.datasets.map(([f, d]) => `<tr><td><a href="${C.raw}/datos/${f}" download>${f}</a></td><td class="muted">${esc(d)}</td></tr>`).join("")}</tbody></table><p class="muted">Sintéticos y reproducibles (<code>datos/generar_datos.py</code>).${PUB ? "" : " Para mini-proyectos e integrador usá datos reales (datos.gov.py, INE, BCP, Our World in Data)."}</p></div>
   <h2>📜 Documentos</h2><div class="card"><ul class="res">
    ${[["programa", "Programa de estudios"], ["cronograma", "Cronograma"], ["evaluacion", "Evaluación"], ["rubricas", "Rúbricas"], ["proyecto_integrador", "Guía del trabajo práctico"], ["bibliografia", "Bibliografía y fuentes de datos"], ["banco_quizzes", "Banco de quizzes (con respuestas)"]].map(([f, t]) => `<li><span class="ico">📄</span><a href="../docs/${f}.html">${t}</a></li>`).join("")}</ul></div>
   <h2>⚙️ Entorno local (opcional)</h2><div class="card"><p style="margin-top:0">Podés trabajar sin instalar nada con Colab. Para trabajar en tu equipo:</p><pre style="overflow:auto;background:var(--bg);padding:.8rem;border-radius:8px"><code>git clone ${esc(C.repo)}.git
@@ -1070,9 +1070,10 @@ function limpiarPublica(main) {
     let x = h.nextElementSibling; h.remove();
     while (x && x.tagName !== "H2") { const sig = x.nextElementSibling; x.remove(); x = sig; }
   });
+  $$("h2", main).filter(h => /Entorno local/.test(h.textContent)).forEach(h => { h.nextElementSibling?.remove(); h.remove(); });
   $$("a[href]", main).forEach(a => {
     const h = a.getAttribute("href") || "";
-    if (/^\.\.\//.test(h) || /drive\.google\.com\/drive\/folders/.test(h) || /facet-unc|moodle/i.test(h) || /presentacion\.(pdf|pptx)$/i.test(h) || /^#\/(clases|foro|foros|dncp|perfil|notas|calendario|acceso|registro)/.test(h) || /dncp/i.test(h)) {
+    if (/^\.\.\//.test(h) || /drive\.google\.com\/drive\/folders/.test(h) || /\.edu\.py|moodle/i.test(h) || /presentacion\.(pdf|pptx)$/i.test(h) || /^#\/(clases|foro|foros|dncp|perfil|notas|calendario|acceso|registro|datos|tutor)/.test(h) || /github\.com|colab\.research|raw\.githubusercontent/i.test(h) || /dncp/i.test(h)) {
       const li = a.closest("li"); if (li) li.remove(); else a.remove();
     }
   });
