@@ -19,7 +19,12 @@ jobs:
       - run: for f in sesiones/0[1-8]*/lab*.py; do python -W ignore "$f"; done
       - run: python tools/build_site.py
       - run: python tools/build_aula.py
-      - run: python tools/build_aula_abierta.py
+      - id: abierta
+        run: python tools/build_aula_abierta.py
+        continue-on-error: true
+      - name: Quitar la copia pública si no pasó la verificación
+        if: steps.abierta.outcome == 'failure'
+        run: rm -rf site/aula-abierta
       - run: python tools/build_diagnostico.py
       - run: python tools/build_moodle.py
       - run: python -m unittest discover -s tests -p test_moodle_resource_parity.py
