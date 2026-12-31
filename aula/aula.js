@@ -17,6 +17,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 const empty = () => ({ perfil: {}, done: {}, quiz: {}, auto: {}, oficial: {}, enlaces: {}, codigo: {} });
 let S = empty(), USER = null, PERFIL = null, ES_DOC = false, ocupado = false, B;
+/* Versión abierta (build público): sin cuentas reales ni servidor; un visitante local con quizzes y práctica que viven solo en el navegador. */
+const PUB = !!C.publica;
+const PUB_BLOQ = ["foros", "foro", "perfil", "notas", "clases", "docente", "acceso", "registro", "dncp", "calendario", "tutor"];
+const PUB_NAV = ["/foros", "/foro/prensa", "/calendario", "/clases", "/dncp", "/perfil", "/notas", "/docente", "/acceso", "/registro", "/tutor"];
 const KINV = "cvd_invitado", RUTAS_INV = ["", "sesion", "recursos", "calendario", "tutor", "datos", "dncp", "foro", "foros"];
 let INV = false; try { INV = sessionStorage.getItem(KINV) === "1"; } catch {}
 const setInv = v => { INV = !!v; try { v ? sessionStorage.setItem(KINV, "1") : sessionStorage.removeItem(KINV); } catch {} };
@@ -69,7 +73,7 @@ const bar = (p, cls = "") => `<div class="bar ${cls}" role="progressbar" aria-va
 
 /* ---------- navegación ---------- */
 function navHtml(ruta) {
-  const it = (h, t, extra = "") => `<a href="#${h}" ${ruta === h ? 'aria-current="page"' : ""}><span>${t}</span>${extra}</a>`;
+  const it = (h, t, extra = "") => PUB && PUB_NAV.includes(h) ? "" : `<a href="#${h}" ${ruta === h ? 'aria-current="page"' : ""}><span>${t}</span>${PUB ? "" : extra}</a>`;
   if (!USER) {
     let g = it("/", "🏠 Inicio") + it("/foros", "💬 Foros por unidad", '<span class="dot">8 foros</span>') + it("/foro/prensa", "📰 Foro de prensa", '<span class="dot">Unidad 3</span>') + it("/calendario", "📅 Calendario") + it("/datos", "🗺️ Datos abiertos") + it("/dncp", "🔎 Taller DNCP") + it("/tutor", "👤 El tutor") + it("/recursos", "📚 Recursos") + `<div class="grp">Módulos</div>`;
     D.sesiones.forEach(s => { g += it(`/sesion/${s.n}`, `${s.n}. ${esc(s.corto)}`); });
@@ -83,7 +87,7 @@ function navHtml(ruta) {
     const p = codigoProgreso(S.codigo, numero);
     h += it(`/practica/${lenguaje.toLowerCase()}`, `${numero}. Prácticas guiadas ${lenguaje}`, `<span class="dot">${p.done}/${p.items}</span>`);
   }
-  h += `<div class="grp">Cuenta</div>` + it("/perfil", "👤 Mi perfil") + (ES_DOC ? it("/docente", "🧑‍🏫 Panel docente") : "");
+  if (!PUB) h += `<div class="grp">Cuenta</div>` + it("/perfil", "👤 Mi perfil") + (ES_DOC ? it("/docente", "🧑‍🏫 Panel docente") : "");
   $("#nav").innerHTML = h;
   $("#user").textContent = PERFIL ? (PERFIL.nombres || "").split(" ")[0] : "Ingresar"; $("#user").setAttribute("href", "#/perfil");
   aplicarNav();
@@ -268,7 +272,7 @@ function vSesion(n) {
   ${mediaHtml(s)}
   ${videosHtml(s)}${lecturasHtml(s)}
   <h2>🧰 Materiales de la sesión</h2><div class="card"><ul class="res">${s.recursos.map(r => `<li><span class="ico">${ico[r.k] || "🔗"}</span>${r.u ? `<a href="${esc(r.u)}" target="${r.k === "guia" ? "_self" : "_blank"}" rel="noopener">${esc(r.t)}</a>` : esc(r.t)}</li>`).join("")}</ul>
-   <p class="muted" style="margin:.5rem 0 0">🐍 <b>Python</b> en Colab (<i>Entorno de ejecución → Ejecutar todas</i>) · 📊 <b>R</b> en RStudio: abrí el .Rmd, presioná <i>Knit</i> y publicá con <i>Publish → RPubs</i>. Datasets en <a href="#/recursos">Recursos</a>; guía en <a href="../materiales/pdf/00_guia_inicio.pdf" target="_blank">Guía de inicio (PDF)</a>.</p></div>
+   <p class="muted" style="margin:.5rem 0 0">🐍 <b>Python</b> en Colab (<i>Entorno de ejecución → Ejecutar todas</i>) · 📊 <b>R</b> en RStudio: abrí el .Rmd, presioná <i>Knit</i> y publicá con <i>Publish → RPubs</i>. Datasets en <a href="#/recursos">Recursos</a>${PUB ? "" : '; guía en <a href="../materiales/pdf/00_guia_inicio.pdf" target="_blank">Guía de inicio (PDF)</a>'}.</p></div>
   <h2>✅ Actividades y entregas</h2>
   ${foroInfo(n) ? `<div class="card foro-promo"><div><span class="tag">Foro de la Unidad ${n}</span><h3>💬 ${esc(foroInfo(n).titulo)}</h3><p>${esc(foroInfo(n).situacion)}</p></div><a class="btn" href="${foroRuta(n)}">Participar en el foro →</a></div>` : ""}
   ${s.actividades.map(a => { const r = D.rubricas[a.rubrica]; const ap = autoPct(S.auto, a); return `<div class="card"><div class="act">
@@ -1043,6 +1047,37 @@ function modoInvitado(main) {
   $$('a[href^="#/quiz/"]', main).forEach(a => { const sp = document.createElement("span"); sp.className = "muted"; sp.textContent = "🔒 Ingresá para responder"; a.replaceWith(sp); });
   $$("form", main).forEach(ocultar);
 }
+/* ---------- versión abierta ---------- */
+/* Visitante local: existe solo en el navegador (modo demo). No hay cuentas reales ni envío de datos. */
+async function entrarVisitante() {
+  const EM = "visitante@aula-abierta.local", PW = "visitante-aula-abierta-1";
+  let u; try { u = await B.ingresar(EM, PW); } catch { u = await B.registrar(EM, PW); }
+  if (!(await B.cargarPerfil(u.uid))) await B.guardarPerfil(u.uid, { nombres: "Visitante", apellidos: "", cedula: "0000000", email: EM, avisosSemanales: false, matriculaActiva: true, consentimiento: { fecha: new Date().toISOString(), version: "abierta" } }, true);
+  return u;
+}
+function vNoPublico() { return `<h1>No disponible en la versión abierta</h1><div class="card">Esta sección (cuentas, foros, calificaciones y gestión del curso) existe solo en el aula con matrícula. <a href="#/">Volver al inicio</a></div>`; }
+function vInicioPublico() {
+  return `${heroHtml(null, "")}
+  <div class="card note"><b>Versión abierta del curso.</b> Recorré los módulos, mirá las presentaciones, ejecutá el código y probá los quizzes. Tu avance se guarda solo en este navegador: no hay cuentas ni se recopilan datos personales.</div>
+  <h2>Módulos</h2><div class="grid">${D.sesiones.map(s => `<a class="card link" href="#/sesion/${s.n}"><span class="tag">${s.unidad} · Sesión ${s.n}</span><h3 style="margin-top:.5rem">${esc(s.titulo)}</h3><span class="muted">${esc(s.resumen)}</span></a>`).join("")}${[[9,"R"],[10,"Python"]].map(([numero,lenguaje]) => `<a class="card link" href="#/practica/${lenguaje.toLowerCase()}"><span class="tag">Módulo ${numero} · Taller</span><h3>Prácticas guiadas de ${lenguaje}</h3><span class="muted">12 pasos desde datos hasta visualizaciones, con código editable que se ejecuta en tu navegador.</span></a>`).join("")}</div>`;
+}
+/* Quita de la vista lo que pertenece a la gestión del curso real: entregas, trabajo final, foros, carpetas de Drive, Moodle y descargas de las presentaciones. */
+function limpiarPublica(main) {
+  if (!main) return;
+  $$(".tp-bloque, .dncp-bloque, .foro-promo", main).forEach(x => x.remove());
+  $$("[id^=progreso_sesion_]", main).forEach(x => x.remove());
+  $$("h2", main).filter(h => /Actividades y entregas/.test(h.textContent)).forEach(h => {
+    let x = h.nextElementSibling; h.remove();
+    while (x && x.tagName !== "H2") { const sig = x.nextElementSibling; x.remove(); x = sig; }
+  });
+  $$("a[href]", main).forEach(a => {
+    const h = a.getAttribute("href") || "";
+    if (/^\.\.\//.test(h) || /drive\.google\.com\/drive\/folders/.test(h) || /facet-unc|moodle/i.test(h) || /presentacion\.(pdf|pptx)$/i.test(h) || /^#\/(clases|foro|foros|dncp|perfil|notas|calendario|acceso|registro)/.test(h) || /dncp/i.test(h)) {
+      const li = a.closest("li"); if (li) li.remove(); else a.remove();
+    }
+  });
+  $$("h2", main).forEach(h => { const nx = h.nextElementSibling; if (nx?.classList.contains("card") && nx.querySelector("ul.res") && !nx.querySelector("ul.res li")) { nx.remove(); h.remove(); } });
+}
 function vNoDisponible() { return `<h1>Contenido no disponible</h1><div class="card">El docente todavía no habilitó esta sección. <a href="#/">Volver al inicio</a></div>`; }
 async function cargarSesion() {
   PERFIL = null; ES_DOC = false; S = empty();
@@ -1081,7 +1116,8 @@ async function render() {
     const claveSes = a === "quiz" ? (D.quizzes[n]?.sesion || n) : n;
     const oculto = !ES_DOC && rutaOculta(a === "quiz" ? "sesion" : a, claveSes);
     const bloqueado = invitado && !RUTAS_INV.includes(a || "");
-    if (bloqueado) { html = vSoloRegistrados(); crumb = "Solo estudiantes"; }
+    if (PUB && PUB_BLOQ.includes(a)) { html = vNoPublico(); crumb = "No disponible"; }
+    else if (bloqueado) { html = vSoloRegistrados(); crumb = "Solo estudiantes"; }
     else if (oculto) { html = vNoDisponible(); crumb = "No disponible"; }
     else switch (a) {
       case "sesion": html = vSesion(n); crumb = `Módulo ${n}`; bind = bindSesion; break;
@@ -1104,15 +1140,16 @@ async function render() {
       case "recursos": html = vRecursos(); crumb = "Recursos"; bind = bindRecursos; break;
       case "perfil": html = vPerfil(); crumb = "Mi perfil"; bind = bindPerfil; break;
       case "docente": html = await vDocente(); crumb = "Panel docente"; bind = bindDocente; break;
-      default: await refrescarNotas(); await cargarAgenda(); html = invitado ? vInicioInvitado() : vInicio();
+      default: if (PUB) { html = vInicioPublico(); break; } await refrescarNotas(); await cargarAgenda(); html = invitado ? vInicioInvitado() : vInicio();
     }
   }
   if (tk !== renderTk) return;
   document.body.classList.toggle("guest", guest);
   $("#main").innerHTML = html; $("#crumb").textContent = `${C.curso} › ${crumb}`;
   if (!guest) navHtml("/" + [a, b].filter(Boolean).join("/")); else $("#user").textContent = "";
-  $("#logout").hidden = !USER; bind(); if (invitado) modoInvitado($("#main")); if (!guest) { botonEdicion(); aplicarMain(ruta); } afterRender();
-  document.title = `${crumb} · Aula virtual · Visualización de Datos UNC`;
+  $("#logout").hidden = !USER || PUB; bind(); if (invitado) modoInvitado($("#main")); if (!guest) { botonEdicion(); aplicarMain(ruta); } afterRender();
+  if (PUB) { $("#user").textContent = "Versión abierta"; $("#user").setAttribute("href", "#/"); limpiarPublica($("#main")); }
+  document.title = PUB ? `${crumb} · Aula abierta · Visualización de Datos` : `${crumb} · Aula virtual · Visualización de Datos UNC`;
   $("#side").classList.remove("open"); sincronizarMenu();
 }
 function bindSesion() {
@@ -1152,14 +1189,16 @@ addEventListener("hashchange", () => { cancelarCodigo(); if (!location.hash.star
 $("#menu").addEventListener("click", () => { $("#side").classList.toggle("open"); sincronizarMenu(); });
 addEventListener("resize", sincronizarMenu);
 $("#logout").addEventListener("click", salir);
-$("#lnk-drive").href = drive(C.drive.raiz);
+if ($("#lnk-drive")) $("#lnk-drive").href = drive(C.drive.raiz);
 
 /* ---------- arranque ---------- */
 initFx();
 B = await crearBackend(C);
 iniciarVis({ B, esDoc: () => ES_DOC, aviso, repintar: () => render() });
 await B.listo;
-USER = B.actual(); await cargarSesion(); render();
+USER = B.actual();
+if (PUB && !USER) USER = await entrarVisitante();
+await cargarSesion(); render();
 B.onAuth(async u => { if (ocupado || (u?.uid === USER?.uid && u?.uid)) return; USER = u; await cargarSesion(); render(); });
 window.__aula = { get usuario() { return USER; }, modo: B.modo };
 })();
