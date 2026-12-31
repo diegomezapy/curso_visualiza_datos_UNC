@@ -103,6 +103,10 @@ for patron in ("index.html", "practicas/*.js", "tareas/*.html", "media/*/slides.
 for f in DST.glob("tareas/*.html"):
     reescribir(f, lambda t: ENLACE_INST.sub(r"\1", t))
 reescribir(DST / "aula.js", neutro_propio)  # código: solo la institución del curso
+reescribir(DST / "aula.js", lambda t: t.replace('u.hostname === "diegomezapy.github.io" && u.pathname === "/curso_visualiza_datos_UNC/aula/index.html"', 'false')
+           .replace("Visualizacion de Datos UNC", "Visualizacion de Datos")
+           .replace("cd curso_visualiza_datos_UNC", "cd aula-visualizacion-datos")
+           .replace("con acceso institucional FACET para", "para"))
 
 idx = DST / "index.html"
 h = idx.read_text(encoding="utf-8")
@@ -130,6 +134,8 @@ for f in DST.rglob("*"):
     for m in PROHIBIDO.finditer(t):
         a = max(0, m.start() - 50)
         hallazgos.append(f"{f.relative_to(DST)}: …{t[a:m.end() + 50]!r}")
+for m in re.finditer(r"diegomezapy|facet-unc|curso_visualiza|\bUNC\b|MICD|FACET", (DST / "aula.js").read_text(encoding="utf-8")):
+    hallazgos.append(f"aula.js: …{m.group(0)!r}")
 print("aula abierta generada en", DST)
 if hallazgos:
     print(f"ATENCIÓN: {len(hallazgos)} hallazgo(s) de texto institucional:")

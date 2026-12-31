@@ -1073,7 +1073,7 @@ function limpiarPublica(main) {
   $$("h2", main).filter(h => /Entorno local/.test(h.textContent)).forEach(h => { h.nextElementSibling?.remove(); h.remove(); });
   $$("a[href]", main).forEach(a => {
     const h = a.getAttribute("href") || "";
-    if (/^\.\.\//.test(h) || /drive\.google\.com\/drive\/folders/.test(h) || /facet-unc|moodle/i.test(h) || /presentacion\.(pdf|pptx)$/i.test(h) || /^#\/(clases|foro|foros|dncp|perfil|notas|calendario|acceso|registro|datos|tutor)/.test(h) || /github\.com|colab\.research|diegomezapy/i.test(h) || /dncp/i.test(h)) {
+    if (/^\.\.\//.test(h) || /drive\.google\.com\/drive\/folders/.test(h) || /\.edu\.py|moodle/i.test(h) || /presentacion\.(pdf|pptx)$/i.test(h) || /^#\/(clases|foro|foros|dncp|perfil|notas|calendario|acceso|registro|datos|tutor)/.test(h) || /github\.com|colab\.research|raw\.githubusercontent/i.test(h) || /dncp/i.test(h)) {
       const li = a.closest("li"); if (li) li.remove(); else a.remove();
     }
   });
